@@ -285,7 +285,7 @@ function get_registration_step2_fields () {
                     if (!empty($maybe_user)) {
                         $user = get_user_by_transaction();
                         if (empty($user) || $maybe_user->ID !== $user->ID) {
-                            return __('Email is already in use', 'hacklabr');
+                            return __('Já existe um cadastro com este e-mail. Faça login ou utilize outro e-mail para continuar.', 'hacklabr');
                         }
                     }
                 }
@@ -714,11 +714,25 @@ function validate_registration_form ($form_id, $form, $params) {
             $user_id = wp_insert_user([
                 'display_name' => $params['nome_completo'],
                 'user_email' => $params['email'],
-                'user_login' => sanitize_title($params['nome_completo']),
+                // Login derivado do nome colide com nomes repetidos — o
+                // gerador único (mesmo do importer) sufixa e elimina a
+                // classe de erro; o acesso segue por e-mail/senha.
+                'user_login' => \ethos\crm\generate_unique_user_login($params['nome_completo']),
                 'user_pass' => $password,
                 'role' => 'ethos_under_progress',
                 'meta_input' => $user_meta,
             ]);
+
+            /*
+             * Falha rara de criação (race de e-mail, etc.): sem wp_die —
+             * o retorno re-renderiza o formulário no template do site e a
+             * validação do campo exibe o erro no próprio campo (a mensagem
+             * orientativa de e-mail em uso cobre o caso comum).
+             */
+            if (is_wp_error($user_id)) {
+                do_action('logger', 'member-registration-2: user creation failed — ' . $user_id->get_error_message());
+                return;
+            }
 
             wp_update_post([
                 'ID' => $post->ID,
@@ -749,6 +763,19 @@ function validate_registration_form ($form_id, $form, $params) {
 
         $post = get_post_by_transaction('organizacao', $transaction);
         $user = get_user_by_transaction($transaction);
+
+        /*
+         * Sessão de cadastro inválida (transaction sem organização/usuário —
+         * ex.: link antigo de uma sessão que não existe mais). Sem o guard,
+         * create_pmpro_group() fatal com TypeError; aqui o cadastro é
+         * reiniciado com orientação em vez de erro 500.
+         */
+        if (empty($post) || empty($user)) {
+            wp_die(
+                __('Sua sessão de cadastro não foi encontrada ou expirou. Por favor, inicie o cadastro novamente.', 'hacklabr'),
+                __('Member registration', 'hacklabr')
+            );
+        }
 
         /*
          * Novo modelo de associação: a escolha do wizard é registrada como
