@@ -172,10 +172,32 @@ function contacts_delete_user($user_id) {
         return;
     }
 
-    notify_user_deactivation($user_id);
+    $user = get_user( $user_id );
+
+    if ( empty( $user ) ) {
+        return;
+    }
+
+    $contact_id = get_user_meta( $user_id, '_ethos_crm_contact_id', true );
+
+    // Deactivate the CRM contact first so the incremental sync does not
+    // re-create the user. Users that never reached the CRM are deleted locally.
+    if (!empty($contact_id)) {
+        try {
+            notify_user_deactivation($user_id);
+        } catch (\Throwable $err) {
+            do_action('ethos_crm:log', "Failed to deactivate CRM contact {$contact_id} before deleting user {$user_id}: " . $err->getMessage(), 'error');
+            // Abort: deleting now would leave an active CRM contact that the
+            // sync would use to re-create this user.
+            return;
+        }
+    }
+
     send_user_deactivation_email($user_id);
 
-    wp_delete_user($user_id, null);
+    // Mirror the CRM importer cleanup: remove PMPro group membership rows
+    // before deleting the user.
+    \ethos\crm\delete_from_contact($user);
 }
 
 function contacts_remove_admin($user_id) {
@@ -440,8 +462,12 @@ function validate_edit_organization_form($form_id, $form, $params) {
                 'meta_input' => $user_meta,
             ]);
 
-            if (!empty($group_id)) {
-                add_user_to_pmpro_group($user_id, $group_id);
+            if ( ! empty( $group_id ) ) {
+                $membership = add_user_to_pmpro_group( $user_id, $group_id );
+
+                // Manager-created contacts join an already approved organization:
+                // approve them at the group child level so they can log in (mirrors the CRM importer flow).
+                \hacklabr\approve_user( $user_id, $membership->group_child_level_id );
             }
 
             \ethos\crm\create_contact($user_id, $organization->ID);
