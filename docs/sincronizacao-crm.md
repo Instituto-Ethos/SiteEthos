@@ -1,25 +1,29 @@
 # Sincronização CRM → WordPress (Migração Incremental)
 
 Este documento descreve o comportamento da sincronização incremental entre o
-Dynamics 365 (fonte de verdade) e o WordPress. Escopo: **apenas o caminho
-incremental** — o delta sync horário e a reconciliação semanal (ambos no tema,
-`library/crm/cron.php`) estão planejados para remoção e não são cobertos aqui.
+Dynamics 365 (fonte de verdade) e o WordPress: contas, contatos **e eventos**
+(`fut_projeto`). Escopo: **apenas o caminho incremental** — o delta sync
+horário e a reconciliação semanal (ambos no tema, `library/crm/cron.php`)
+estão planejados para remoção e não são cobertos aqui. A importação de
+eventos que antes vivia só no delta legado agora faz parte do ciclo
+incremental.
 
 ## Visão geral
 
-O CRM espelha dois tipos de registro para o WP:
+O CRM espelha três tipos de registro para o WP:
 
 | Registro no CRM | Espelho no WP |
 |---|---|
 | Conta (organização) | Post `organizacao` + dados + grupo de associação (PMPro) |
 | Contato (pessoa) | Usuário + dados + vínculo ao grupo da organização |
+| Evento (`fut_projeto`) | Post `tribe_events` (The Events Calendar) + metas `_ethos_crm:*` |
 
 ## Quando roda
 
 | Mecanismo | Gatilho |
 |---|---|
 | Migração incremental diária | Todo dia às **02:00** (fuso de Brasília), via cron do servidor: inicia o ciclo e processa a primeira página |
-| Avanço do ciclo | Evento recorrente a cada **5 minutos** (`ethos_migration\run_chunk`): processa **uma página de contas** (100 contas + seus contatos) por execução, até completar o ciclo |
+| Avanço do ciclo | Evento recorrente a cada **5 minutos** (`ethos_migration\run_chunk`): processa **uma página do ciclo** por execução — contas + contatos (20 por página) na fase de contas, `fut_projeto` (100 por página) na fase de eventos — até completar o ciclo |
 | Execução manual | `wp incremental-migration` (ou `wp incremental-migration --force`) — processa o ciclo inteiro em um único processo, chunk por chunk |
 | Proteção contra sobreposição | Bloqueio por chunk (15 min); um tick que encontra o anterior em andamento é ignorado |
 
@@ -28,29 +32,36 @@ O agendamento dos eventos (início diário e tick de chunks) é feito pelo tema
 
 ## Ciclos, chunks e o cursor de páginas
 
-A migração roda em **ciclos**: uma iteração completa pelas contas ativas do
-CRM, dividida em **chunks** de uma página cada. O estado do ciclo — página
-atual, contadores e lista de contas ativas já vistas — fica persistido na
-opção `_ethos_migration_cycle`, e a página é um **cursor numérico estável**
-(paginação FetchXML por número de página, sem cookie opaco): ele sobrevive
-entre execuções e pode ser repetido a qualquer momento.
+A migração roda em **ciclos** com **duas fases**: primeiro uma iteração
+completa pelas contas ativas do CRM (e seus contatos), depois uma iteração
+pelos eventos (`fut_projeto`). Cada fase é dividida em **chunks** de uma
+página. O estado do ciclo — fase atual, página, contadores e lista de contas
+ativas já vistas — fica persistido na opção `_ethos_migration_cycle`, e a
+página é um **cursor numérico estável** (paginação FetchXML por número de
+página, sem cookie opaco): ele sobrevive entre execuções e pode ser repetido a
+qualquer momento.
 
 Comportamentos importantes:
 
 - **Continuação automática**: se um chunk morre no meio (fatal, reinício), o
-  próximo tick retoma da última página persistida; páginas parcialmente
-  processadas são refeitas sem risco (a importação é idempotente).
+  próximo tick retoma da última página persistida (da fase em que o ciclo
+  estava); páginas parcialmente processadas são refeitas sem risco (a
+  importação é idempotente).
 - **Falhas de leitura do CRM**: a mesma página é tentada até 3 vezes
   seguidas; esgotadas as tentativas, o ciclo é **abortado sem executar a
   limpeza** e a próxima janela diária começa um ciclo novo.
 - **Ciclo travado**: ciclos com mais de 20 horas são descartados pelo tick.
 - **Mudança de formato da consulta**: um deploy que altere filtros, ordem ou
-  tamanho de página muda a assinatura da consulta; o ciclo em andamento é
-  reiniciado da página 1 em vez de continuar sobre offsets inconsistentes.
+  tamanho de página de **qualquer uma das fases** muda a assinatura da
+  consulta; o ciclo em andamento é reiniciado da página 1 (fase de contas) em
+  vez de continuar sobre offsets inconsistentes.
 - **Pré-filtro no CRM**: a consulta de contas já filtra
   `statecode = 0` e `fut_pl_associacao ∈ {Associado (969830000), Grupo
   Econômico (969830006)}` (enum `AccountAssociation`, no tema); a verificação
-  PHP (`is_active_account`) permanece como guarda adicional.
+  PHP (`is_active_account`) permanece como guarda adicional. A consulta de
+  eventos **não filtra nada** de propósito: eventos inativos (`statuscode = 2`)
+  precisam chegar ao importer para que seus posts sejam removidos no WP (ver
+  regras de eventos abaixo).
 
 ## O que é "ativo"
 
@@ -84,6 +95,27 @@ Contas ou contatos que deixam de atender a essas condições são tratados como
 Cada usuário é identificado pelo seu contato e conta de origem no CRM
 (metas `_ethos_crm_contact_id` e `_ethos_crm_account_id`).
 
+## Regras — Eventos (`tribe_events`)
+
+Cada evento do CRM é identificado no WP pela meta `entity_fut_projeto`. A
+consulta da fase de eventos não filtra nada — os casos abaixo cobrem
+inclusive registros inativos.
+
+| Situação | Ação |
+|---|---|
+| Não existe no WP, tem datas de realização/término e não está inativo | **Criar** o post `tribe_events` (publicado) com datas, URL e valor de inscrição mapeados para o TEC |
+| Existe no WP, houve alteração no CRM desde a última sincronização | **Atualizar** dados — título e conteúdo editados manualmente no WP **não são sobrescritos** (metas `_ethos_title_updated` / `_ethos_content_updated`) |
+| Existe no WP e **nada mudou** no CRM | **Nada** (pula) |
+| Ficou inativo no CRM (`statuscode = 2`) | **Remover** o post do WP (exclusão definitiva) quando o evento passa pelo ciclo |
+| Sem datas de realização/término no CRM | Pula com aviso no log — o TEC não tem como montar a agenda sem elas |
+| Sem `statuscode` inativo, mas sem datas e já existente no WP | Pula com aviso no log (as datas do post não são tocadas) |
+
+**Não há limpeza de eventos ao fim do ciclo**: a remoção de eventos
+inativos acontece inline, quando o evento inativo passa pela fase de eventos
+(update encontra `statuscode = 2` e exclui o post). Eventos que deixam de ser
+retornados pela consulta (excluídos de vez no CRM) não são rastreados —
+comportamento herdado do delta legado.
+
 ## Como o sistema sabe que algo mudou
 
 Ao sincronizar um registro, o WP guarda a data da última alteração que o CRM
@@ -93,14 +125,17 @@ automaticamente na meta `_ethos_crm:modifiedon` — não exige configuração ne
 preparação do banco.
 
 A execução com `--force` (`wp incremental-migration --force`) ignora essa
-verificação e re-sincroniza tudo: dados, grupos e vínculos de usuários.
+verificação e re-sincroniza tudo: dados, grupos e vínculos de usuários e
+dados dos eventos (título/conteúdo editados manualmente continuam
+protegidos).
 
 ### Runbook: mudanças de mapeamento
 
 Após qualquer deploy que altere como os dados do CRM são gravados no WP — o
 que muda os parse functions ou seus helpers de transformação (`CompanySize`,
 `Plan`, `compute_contact_role`, `generate_unique_email`,
-`is_subsidiary_company`, `format_meta_value`) — rodar **uma vez**:
+`is_subsidiary_company`, `format_meta_value`, `format_iso8601_to_events`,
+`format_currency_value`) — rodar **uma vez**:
 
 ```bash
 wp incremental-migration --force
@@ -158,15 +193,35 @@ flowchart TD
     H -- "Não" --> J[Pula — nada mudou no CRM]
 ```
 
+### Eventos
+
+```mermaid
+flowchart TD
+    A[fut_projeto no CRM] --> B{Post existe no WP? meta entity_fut_projeto}
+    B -- "Não" --> C{Inativo? statuscode = 2}
+    C -- Sim --> D[Nada]
+    C -- "Não" --> E{Datas de realização/término?}
+    E -- "Não" --> F[Pula com aviso no log]
+    E -- Sim --> G[Criar post tribe_events publicado + metas _ethos_crm:*]
+    B -- Sim --> H{Inativo? statuscode = 2}
+    H -- Sim --> I[Remover post — exclusão definitiva]
+    H -- "Não" --> J{Datas de realização/término?}
+    J -- "Não" --> K[Pula com aviso — datas do post intactas]
+    J -- Sim --> L{"--force OU alterado no CRM? modifiedon"}
+    L -- Sim --> M[Atualizar dados TEC — título/conteúdo editados no WP preservados]
+    L -- "Não" --> N[Pula — nada mudou no CRM]
+```
+
 ## Mapa do código
 
 | Arquivo | Papel |
 |---|---|
-| `plugins/EthosMigrationPlugin/includes/crm.php` | Máquina de estados do ciclo (`start_cycle` / `run_migration_chunk` / `finalize_cycle` / `abort_cycle`), comando `incremental-migration` (`--force`, `--per-page`), travas dos 50%, contadores, estatísticas |
+| `plugins/EthosMigrationPlugin/includes/crm.php` | Máquina de estados do ciclo e suas fases (`start_cycle` / `run_migration_chunk` / `process_accounts_page` / `process_events_page` / `finalize_cycle` / `abort_cycle`), comando `incremental-migration` (`--force`), travas dos 50%, contadores, estatísticas |
 | `plugins/EthosMigrationPlugin/includes/incremental-cron.php` | Execução do início diário (02:00) e do tick de 5 min, bloqueio por chunk, estado do ciclo, logs em arquivo |
 | `plugins/EthosMigrationPlugin/includes/cleanup.php` | Limpeza de organizações inativas + travas de segurança |
 | `themes/hacklab-theme/library/crm/enums.php` | Enum `AccountAssociation` (valores de `fut_pl_associacao` usados no pré-filtro) |
-| `themes/hacklab-theme/library/crm/importer.php` | Regras de importação (`import_account` / `import_contact`), verificação de alterações (`is_post_synced` / `is_user_synced`) |
+| `themes/hacklab-theme/library/crm/importer.php` | Regras de importação (`import_account` / `import_contact` / `import_fut_projeto`), verificação de alterações (`is_post_synced` / `is_user_synced`) |
+| `plugins/EthosDynamics365IntegrationPlugin/.../includes/events.php` | Espelho TEC dos eventos (`create_event_on_wp` / `update_event_on_wp`: criação, update protegido, exclusão de inativos, guard de datas ausentes) |
 | `themes/hacklab-theme/library/cron.php` | Agendamentos (início diário às 02:00 e tick de chunks a cada 5 min) |
 | `plugins/EthosDynamics365IntegrationPlugin/.../includes/helpers.php` | Consulta paginada por número de página (`get_crm_entities_page`) |
-| `plugins/EthosDynamics365IntegrationPlugin/.../includes/admin-menu.php` | Painel admin (status, progresso do ciclo, última execução, logs) |
+| `plugins/EthosDynamics365IntegrationPlugin/.../includes/admin-menu.php` | Painel admin (status, fase e progresso do ciclo, última execução, logs) |
