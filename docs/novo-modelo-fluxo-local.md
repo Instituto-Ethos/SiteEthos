@@ -106,15 +106,59 @@ docker compose exec -T -e MODE=inscricao-check -e DELETE=1 wordpress wp eval-fil
 ```
 
 Notas:
-- **Débito automático (DEV-0007) ainda não é observável** — plugin em
-  desenvolvimento; a participante nasce com a parceria vinculada e o saldo
-  não muda. Quando a I4D implantar, o consumo deve acontecer **sem mudança
-  no site** — este cenário é a validação.
+- **Débito automático (DEV-0007): VALIDADO (30/11)** — os plugins da I4D
+  estão ativos no sandbox (`ContabilizacaoInscricaoPlugin` na criação da
+  `fut_participante`, PostOp/assíncrono; transação criada pelo próprio CRM
+  em ~20s, vinculada à inscrição via `_i4d_inscricao_value`). O consumo
+  assíncrono **não bloqueia** a criação: **reconsultar o saldo/saldo após
+  um intervalo**, não esperar mudança imediata (resposta I4D 30/11 +
+  validação empírica). Estorno via `estornar_transacao()` testado contra
+  transação gerada pelo plugin (RQ-0005 OK).
+- **Evento elegível pago**: os elegíveis do dump "expiram" — o TEC filtra
+  queries de `tribe_events` por `end_date >= hoje`, e o runbook original
+  apontava o due-diligence (encerrado). Se `MODE=status` listar "nenhum",
+  criar um evento pago novo com projeto válido no sandbox (como o "Evento
+  Teste (Sem Faixa)" foi criado para o gratuito).
 - Associada **legada** (sem parceria no CRM) e público geral seguem o fluxo
   atual (cortesia legada / checkout) — reproduzível com um user cuja org não
-  tenha CNPJ de parceria.
+  tenha CNPJ de parceria. Confirmado pela I4D (30/11): o consumo assíncrono
+  **não bloqueia** criações sem parceria.
 - Bloqueios (sem saldo na faixa / vigência encerrada): verificação assistida
   em C5; o E2E completo exige parceria vencida/sem saldo no sandbox.
+
+## C2b — Inscrição em evento gratuito de associada (2.3)
+
+> Implementado em 30/11: o site envia `fut_int_quantidade_adquirida=1`
+> para gratuitas de associadas com parceria vigente
+> (`get_event_gratuita_context()` em `form.php` + ramo gratuito do
+> `crm.php`) — é esse campo que dispara a transação **"Atividade Gratuita"**
+> (coeficiente 0, sem consumo) no CRM; a parceria é resolvida lá pela
+> empresa da participante. Visitantes e legadas seguem sem o campo.
+
+1. Logar como `e2e.nm.gestor` → abrir o evento gratuito elegível — o slug
+   é impresso pelo `MODE=gratuita-check` abaixo (ex.: "Evento Teste (Sem
+   Faixa)" ou um evento de teste criado recentemente; precisa ser gratuito,
+   não-legado e com projeto existente no sandbox).
+2. Inscrever-se (formulário comum, sem checkout): "Inscrição realizada com
+   sucesso!".
+3. Verificar ~30s depois a participante (quantidade 1) e a transação
+   "Atividade Gratuita" vinculada:
+
+```bash
+docker compose exec -T -e MODE=gratuita-check wordpress wp eval-file /tmp/test-cenario-novo-modelo.php --allow-root
+```
+
+   Esperado: participante com `qtd_adquirida: 1` e `transacao: Atividade
+   Gratuita (coef 0)` — e o **saldo inalterado** em `MODE=status`.
+
+4. **Cleanup da participante de teste**:
+
+```bash
+docker compose exec -T -e MODE=gratuita-check -e DELETE=1 wordpress wp eval-file /tmp/test-cenario-novo-modelo.php --allow-root
+```
+
+   (a transação gratuita fica no ledger como registro de teste — sem
+   impacto no saldo; mesma prática da I4D nos testes deles.)
 
 ## C3 — Área da associada (2.5)
 

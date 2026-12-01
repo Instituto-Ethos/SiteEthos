@@ -437,6 +437,69 @@ function get_event_balance_context ( int $post_id ): ?array {
 }
 
 /**
+ * Contexto do novo modelo para eventos gratuitos: associada com parceria
+ * vigente (sem exigência de faixa/saldo — atividade gratuita não consome).
+ *
+ * Usado pela criação da participante em events/crm.php para decidir o envio
+ * da quantidade adquirida: é ela que dispara o registro da "Atividade
+ * Gratuita" (coeficiente 0, sem débito) pelo plugin de contabilização do
+ * CRM (DEV-0007) — validado no sandbox (30/11: sem a quantidade o plugin
+ * ignora a inscrição; com ela, nasce a transação vinculada). A parceria é
+ * resolvida pelo plugin pela empresa (fut_lk_empresa) da participante, no
+ * CRM — o site não precisa vinculá-la aqui. Sem parceria vigente o campo
+ * não é enviado: o disparo sem parceria cairia no erro E2 do CRM como job
+ * assíncrono falho (sem bloqueio) — ruído desnecessário.
+ *
+ * Retorna não-null quando o usuário logado pertence a uma organização com
+ * CNPJ e parceria vigente no CRM; null nos demais casos (visitante, membro
+ * legado, API fora do ar, parceria vencida). Resolve UMA vez por request
+ * (cache estático), como o contexto do evento pago.
+ */
+function get_event_gratuita_context ( int $post_id ): ?array {
+    static $resolved = [];
+
+    if ( isset( $resolved[ $post_id ] ) ) {
+        return $resolved[ $post_id ];
+    }
+
+    $context = null;
+
+    if ( function_exists( 'hacklabr\consultar_saldo' )
+        && function_exists( 'hacklabr\parceria_esta_vigente' ) ) {
+
+        $user_id = get_current_user_id();
+
+        if ( ! empty( $user_id ) ) {
+            $organization = get_organization_by_user( $user_id );
+
+            if ( ! empty( $organization ) ) {
+                $cnpj = get_post_meta( $organization->ID, 'cnpj', true );
+
+                if ( ! empty( $cnpj ) ) {
+                    $saldo = \hacklabr\consultar_saldo( $cnpj, true );
+
+                    if ( ! is_wp_error( $saldo )
+                        && ! empty( $saldo->saldos )
+                        && \hacklabr\parceria_esta_vigente( $saldo ) ) {
+
+                        $context = [
+                            'user_id'         => (int) $user_id,
+                            'organization_id' => (int) $organization->ID,
+                            'saldo'           => $saldo,
+                            'parceria_id'     => \hacklabr\normalizar_guid( $saldo->parceria->id ?? '' ),
+                        ];
+                    }
+                }
+            }
+        }
+    }
+
+    $resolved[ $post_id ] = $context;
+
+    return $context;
+}
+
+/**
  * Checa saldo/vigência para inscrição em evento pago (novo modelo).
  *
  * Retorna a mensagem de bloqueio ou null quando a inscrição deve seguir o

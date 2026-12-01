@@ -812,6 +812,23 @@ function create_registration (int $post_id, array $params) {
         }
     } else {
         $attibutes['fut_set_statusoperacao'] = 969830003; // Pago
+
+        /*
+         * Novo modelo (DEV-0007, validado no sandbox 30/11): a quantidade
+         * adquirida na participante dispara o registro da "Atividade
+         * Gratuita" (coeficiente 0, sem consumo) no ledger do CRM — a
+         * parceria é resolvida lá, pela empresa (fut_lk_empresa) da
+         * participante, sem vínculo no payload. Enviar apenas para
+         * associadas com parceria vigente: sem parceria, o disparo cairia
+         * no erro E2 do CRM como job assíncrono falho (sem bloqueio).
+         */
+        $gratuita_context = function_exists('hacklabr\get_event_gratuita_context')
+            ? \hacklabr\get_event_gratuita_context($post_id)
+            : null;
+
+        if (null !== $gratuita_context) {
+            $attibutes['fut_int_quantidade_adquirida'] = 1;
+        }
     }
 
     if (!empty($account_id)) {

@@ -18,6 +18,9 @@
  *                     grupo, nível neutro, plano correspondente)
  *   inscricao-check — participante do gestor no evento elegível; DELETE=1
  *                     remove do sandbox (cleanup)
+ *   gratuita-check  — participante do gestor no evento gratuito de teste +
+ *                     transação "Atividade Gratuita" (coef 0) no CRM;
+ *                     DELETE=1 remove a participante (cleanup)
  *   incident-check  — solicitações recentes do CRM; INCIDENT_ID=<guid>
  *                     deleta a de teste
  *   regras          — funções puras de bloqueio (vigência/saldo)
@@ -66,6 +69,54 @@ function nm_evento_elegivel (): ?\WP_Post {
         }
     }
     return null;
+}
+
+/**
+ * Evento gratuito elegível: não-legado, com projeto EXISTENTE no sandbox
+ * (para a criação da participante não falhar). O TEC filtra queries de
+ * tribe_events por end_date >= hoje — só eventos futuros aparecem.
+ */
+function nm_evento_gratuito (): ?\WP_Post {
+    static $cache = null;
+    if ( null !== $cache ) {
+        return $cache;
+    }
+
+    $client = \hacklabr\get_client_on_dynamics();
+    if ( false === $client ) {
+        return $cache = null;
+    }
+
+    $events = get_posts( [
+        'post_type' => 'tribe_events',
+        'post_status' => 'publish',
+        'meta_key' => 'entity_fut_projeto',
+        'posts_per_page' => 60,
+    ] );
+
+    foreach ( $events as $ev ) {
+        if ( ! empty( get_post_meta( $ev->ID, '_ethos_crm:fut_pago', true ) ) ) {
+            continue; // só gratuitos
+        }
+        if ( \hacklabr\is_legacy_event( $ev->ID ) ) {
+            continue; // formulário novo não abre para legados
+        }
+
+        $guid = (string) get_post_meta( $ev->ID, 'entity_fut_projeto', true );
+        if ( '' === $guid ) {
+            continue;
+        }
+
+        try {
+            // Projeto precisa existir no sandbox (fut_lk_projeto na criação).
+            $client->getClient()->executeWebRequest( 'fut_projetos(' . $guid . ')?$select=fut_projetoid' );
+            return $cache = $ev;
+        } catch ( \Throwable $e ) {
+            continue; // projeto inexistente no sandbox
+        }
+    }
+
+    return $cache = null;
 }
 
 /**
@@ -263,6 +314,53 @@ switch ( $mode ) {
             if ( getenv( 'DELETE' ) === '1' ) {
                 $client->Delete( 'fut_participante', $p->fut_participanteid );
                 echo '  -> deletada do sandbox' . PHP_EOL;
+            }
+        }
+        break;
+
+    case 'GRATUITA-CHECK':
+        // Participante do gestor no evento gratuito — a quantidade 1
+        // dispara a "Atividade Gratuita" (coef 0, sem consumo) no CRM
+        // (~20s, plugin assíncrono; DELETE=1 remove a participante).
+        $client = \hacklabr\get_client_on_dynamics();
+        if ( false === $client ) {
+            echo 'sem cliente CRM' . PHP_EOL;
+            break;
+        }
+        $ev = nm_evento_gratuito();
+        if ( ! $ev ) {
+            echo 'nenhum evento gratuito elegivel (ver MODE=status)' . PHP_EOL;
+            break;
+        }
+        $contact = get_user_meta( $gestor->ID, '_ethos_crm_contact_id', true );
+        $project = get_post_meta( $ev->ID, 'entity_fut_projeto', true );
+        $r = $client->getClient()->executeWebRequest(
+            "fut_participantes?\$filter=_fut_lk_projeto_value%20eq%20{$project}%20and%20_fut_lk_contato_value%20eq%20{$contact}&\$select=fut_participanteid,fut_txt_nro_inscricao,fut_int_quantidade_adquirida&\$top=5"
+        );
+        echo 'evento: /' . $ev->post_name . '/ | contato do gestor: ' . $contact . PHP_EOL;
+        if ( empty( $r->value ?? [] ) ) {
+            echo 'nenhuma participante (submeta o formulario de inscricao no browser)' . PHP_EOL;
+            break;
+        }
+        foreach ( $r->value as $p ) {
+            $qtd = var_export( $p->fut_int_quantidade_adquirida ?? null, true );
+            echo "  {$p->fut_participanteid} | nro={$p->fut_txt_nro_inscricao} | qtd_adquirida={$qtd} (esperado 1)" . PHP_EOL;
+
+            // Transação vinculada à inscrição (nasce ~20s depois da criação).
+            $t = $client->getClient()->executeWebRequest(
+                "i4d_transacaos?\$filter=_i4d_inscricao_value%20eq%20{$p->fut_participanteid}&\$select=i4d_idethos,i4d_quantidade,i4d_quantidade_convertida&\$top=3"
+            );
+            foreach ( ( $t->value ?? [] ) as $tr ) {
+                $tipo = $tr->{'_i4d_tipo_transacao_value@OData.Community.Display.V1.FormattedValue'} ?? '?';
+                echo "  transacao: {$tipo} | id={$tr->i4d_idethos} | qtd={$tr->i4d_quantidade} | coef={$tr->i4d_quantidade_convertida} (esperado: Atividade Gratuita, coef 0)" . PHP_EOL;
+            }
+            if ( empty( $t->value ?? [] ) ) {
+                echo "  transacao: (nenhuma ainda — plugin assincrono, aguardar ~30s e repetir)" . PHP_EOL;
+            }
+
+            if ( getenv( 'DELETE' ) === '1' ) {
+                $client->getClient()->delete( 'fut_participantes', $p->fut_participanteid );
+                echo '  -> deletada do sandbox (transacao gratuita permanece no ledger, sem impacto)' . PHP_EOL;
             }
         }
         break;
