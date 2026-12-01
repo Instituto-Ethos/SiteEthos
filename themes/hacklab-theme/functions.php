@@ -55,14 +55,47 @@ add_action( 'init', function() {
         if ( \function_exists( 'hacklabr\\do_get_crm_event' ) ) {
             $crm_sync_event = sanitize_text_field( $_GET['crm_sync_event'] );
             ini_set( 'max_execution_time', 0 );
-            echo "IMPORTANDO EVENTO: " . $crm_sync_event . "<pre>";
+            echo "IMPORTANDO EVENTO: " . esc_html( $crm_sync_event ) . "<pre>\n";
 
             $result = do_get_crm_event( $crm_sync_event );
 
             if ( $result ) {
                 echo "Evento importado com sucesso. ID: $result";
             } else {
-                echo "Erro ao importar evento.";
+                // Diagnóstico: do_get_crm_event() retorna false tanto para erro real
+                // quanto para "nada a atualizar" - vamos identificar o motivo.
+                echo "Não foi possível importar o evento. Diagnóstico:\n";
+
+                if ( ! \function_exists( 'hacklabr\\get_crm_entity_by_id' ) || ! \function_exists( 'hacklabr\\event_exists_on_wp' ) ) {
+                    echo "- Funções de integração com o CRM indisponíveis (plugin EthosDynamics365IntegrationPlugin ativo?).\n";
+                    die;
+                }
+
+                $event = get_crm_entity_by_id( 'fut_projeto', $crm_sync_event, [ 'cache' => false ] );
+
+                if ( ! $event ) {
+                    echo "- Evento não encontrado no CRM (ID inválido, API indisponível ou falha de autenticação).\n";
+                } else {
+                    $attributes = $event->Attributes;
+
+                    if ( intval( $attributes['statuscode'] ?? 0 ) == 2 ) {
+                        echo "- Evento está inativo no CRM (statuscode = 2). Importação recusada.\n";
+                    }
+                    if ( ! isset( $attributes['fut_dt_realizacao'] ) ) {
+                        echo "- Atributo 'fut_dt_realizacao' (data de realização) ausente no CRM.\n";
+                    }
+                    if ( ! isset( $attributes['fut_dt_dataehoratermino'] ) ) {
+                        echo "- Atributo 'fut_dt_dataehoratermino' (data de término) ausente no CRM.\n";
+                    }
+
+                    if ( $existing_post_id = event_exists_on_wp( $event->Id ) ) {
+                        echo "- Evento já existe no WP (post_id: $existing_post_id). Retorno vazio provavelmente significa 'nada a atualizar' (mesma data de modificação do CRM), não um erro.\n";
+                    }
+
+                    if ( ! \class_exists( 'Tribe__Events__API' ) ) {
+                        echo "- The Events Calendar não está ativo (classe Tribe__Events__API não encontrada).\n";
+                    }
+                }
             }
 
             die;
