@@ -247,12 +247,15 @@ if ( post_password_required( $post ) ) { ?>
         if (!empty($project_id)) {
             echo do_shortcode('[ethosGeraCertificado2]');
         }
-    } elseif (hacklabr\is_paid_event($post_id) || hacklabr\is_legacy_event($post_id)) {
-        if (!empty($project_id)) {
-            echo do_shortcode('[ethosDadosEvento menu_order=""]');
-            echo do_shortcode('[ethosDadosEventoCorpo tp_evt=""]');
-        }
+    } elseif (!empty($project_id) && hacklabr\is_legacy_event($post_id)) {
+        // Eventos antigos (pré novo modelo, com fut_pf_id): fluxo SOAP legado.
+        // O roteamento por "pago" foi substituído: o formulário novo já trata
+        // eventos pagos nativamente (checkout Getnet) — discriminar por
+        // legado × novo, não por pago × gratuito.
+        echo do_shortcode('[ethosDadosEvento menu_order=""]');
+        echo do_shortcode('[ethosDadosEventoCorpo tp_evt=""]');
     } elseif (!empty($project_uuid)) {
+        // Eventos do CRM (pagos e gratuitos): formulário novo + checkout Getnet.
         echo do_shortcode('[event-details]');
         echo do_shortcode('[event-registration]');
     }
