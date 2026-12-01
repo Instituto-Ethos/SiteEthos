@@ -13,6 +13,8 @@ mariadb_data/
 mix-manifest.json
 wp-root
 themes/hacklab-theme/mix-manifest.json
+.mesa/*
+docker-compose.override.yml
 
 # Reservado para documentos sensíveis
 docs-locais/
