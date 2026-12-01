@@ -820,6 +820,14 @@ function fix_crm_broken_unicode( string|null $text ): string|null {
 function get_manager_data( $post_id = null ): object|null {
     $cached_data = get_post_meta( $post_id, '_ethos:manager_data', true );
     if ( ! empty( $cached_data ) ) {
+        // Legacy meta may be stored as a serialized object/array instead of JSON
+        if ( is_object( $cached_data ) ) {
+            update_post_meta( $post_id, '_ethos:manager_data', wp_json_encode( $cached_data ) );
+            return $cached_data;
+        }
+        if ( is_array( $cached_data ) ) {
+            return (object) $cached_data;
+        }
         return json_decode( $cached_data );
     }
 
@@ -855,7 +863,7 @@ function get_manager_data( $post_id = null ): object|null {
             'name' => $owner_name,
         ];
 
-        update_post_meta( $post_id, '_ethos:manager_data', $owner_data, true );
+        update_post_meta( $post_id, '_ethos:manager_data', wp_json_encode( $owner_data ) );
 
         return $owner_data;
     } else {
