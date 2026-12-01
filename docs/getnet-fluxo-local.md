@@ -3,6 +3,7 @@
 Estado e runbook da frente **2.2 do plano de ação** ("Integração de
 Pagamentos (Getnet) para Eventos Pagos"). Escopo: validação local completa do
 checkout → webhook → status, usando o simulador, **sem credenciais reais**.
+Validação contra a **API real de sandbox** (30/11/2026): ver seção própria.
 
 Documentação complementar:
 
@@ -20,6 +21,48 @@ Documentação complementar:
 | Simulador | ✅ ativo (ambiente sandbox, credenciais de webhook geradas pelo bootstrap) |
 | **E2E CLI do processador** (25/11/2026) | ✅ com participantes reais do sandbox: autorização → CRM **Paga** com valor/referência/método; reentrega → `duplicate:true`; downgrade após pago → `skipped:forbidden`; cadeia Pendente → Aguardando → Paga. Obs.: a CLI pede confirmação interativa — com `docker compose exec -T`, alimentar com `printf 'y\n' \|` |
 | **E2E de navegador** (25/11/2026) | ✅ inscrição pelo formulário → participante criado no CRM → modal simulado com valor/order_id → "Aprovar cartão" → processador real (`processed:true`) → CRM Paga (R$ 1.600,70 + referência) → página de status confirmando. O **2.2 está fechado** |
+
+## Validação contra a API real (30/11/2026 — local e staging)
+
+Credenciais de sandbox recebidas do time Ethos e validadas (OAuth `client_credentials` + Seller ID via `GET /sellers` — seller "homolog" BR/BRL,
+crédito/débito/boleto/PIX habilitados). A validação encontrou **4 bugs do plugin contra a API real** (todos corrigidos, ver CHANGELOG Unreleased):
+
+1. `GET /sellers/{id}` → 404: a API resolve o seller **pelo token** (sem ID no path) — idem `PUT /technical-configurations` e `PUT /business-configurations`
+   (com ID no path a borda Akamai recusa com 501; a doc oficial está desatualizada nisso).
+2. `customer.document_type` é enum **minúsculo** (`cpf`) — a doc mostra "CPF", mas a validação é case-sensitive (400 sem o fix).
+3. `business-configurations` **exige `credit.brands`/`debit.brands`** (doc diz opcional) — o setup agora espelha as brands atuais do seller (idempotente).
+4. Loader do checkout: `www.pre.globalgetnet.com` (base web de homologação da doc) devolve 403 para `digital-checkout/loader.js`; o sandbox de fato serve assets e checkout em `www.globalgetnet.com` (o flag sandbox viaja no JWT do intent).
+
+Validações positivas contra a API real:
+
+| Verificação | Resultado |
+|---|---|
+| OAuth + Seller ID (`wp getnet seller_info`) | ✅ 200 — valida as 3 credenciais |
+| `wp getnet setup_seller` | ✅ technical (webhook + Basic auth) + business (4 meios) registrados |
+| Criação de payment intent real (payload do plugin + `expires_at:"1d"`) | ✅ 201 — `payment_intent_id` + `redirect_url` com JWT sandbox |
+| Página hosted do intent (`www.globalgetnet.com/hosted-web-checkout/…`) | ✅ 200 |
+| Regressão pós-fix (standalone 124 asserts + `self_test` + rota webhook 401) | ✅ |
+| Contrato do webhook (payload da doc oficial × mapeamento do plugin) | ✅ campos idênticos aos simulados (`payment_intent_id`, `order_id`, `payment.method/amount`, `result.status/payment_id`…) |
+
+### Pendências da validação real (30/11)
+
+- ✅ **Setup em staging concluído (30/11)** — deploy com os fixes (zip da working tree), credenciais de sandbox configuradas e setup executado: webhook
+  registrado em `.../wp-json/ethos-payments/v1/getnet/webhook` (URL pública, IP liberado na Getnet) + crédito/débito/boleto/PIX habilitados.
+  Mesmo seller do local (`999999-…`, "homolog"). Nota: o primeiro login do OAuth no staging falhou com `invalid_client` — par corrigido nas credenciais
+  (o plugin agora distingue credencial ausente × rejeitada na mensagem). 
+  
+  - **E2E de navegador em staging** (passo restante):
+  1. Confirmar no painel que a **Status URL** é a de staging (ex.: `.../status-pagamento/` — o redirect pós-pagamento usa essa opção; valor local quebraria o retorno);
+  2. Evento pago + conta com endereço completo (exigência do gateway - mesmo setup do E2E local de 25/11). **Roteamento da single corrigido (30/11)**:
+     o template decidia fluxo legado por "pago × gratuito" (design pré-2.2); agora discrimina por **legado × novo** (`is_legacy_event`, criação < 02/06/2026 + `fut_pf_id` → SOAP legado; senão `entity_fut_projeto` → `[event-details]` + `[event-registration]`, **pagos inclusive**).
+     O workaround "shortcode no conteúdo" do E2E local ficou obsoleto - eventos pagos novos renderizam o fluxo novo nativamente (e sem o header SOAP "Inscrições Encerradas!"). Impacto a validar no go-live: eventos pagos criados após 02/06 que hoje usam o legado migram para o fluxo novo;
+  3. Inscrição → botão Pay abre o **lightbox real** da Getnet → pagar com [cartão de teste](https://docs.globalgetnet.com/en/articles/test-cards) (cartão aprova na hora; PIX nasce pendente → "Aguardando");
+  4. **Webhook de verdade chega** → processador (Basic auth + idempotência + transições) → CRM "Paga" com valor/referência/método;
+  5. Página de status confirmando; reentrega (Getnet re-tenta) → `duplicate`;
+  6. Regressão: `wp getnet self_test` + `wp getnet seller_info`.
+- **Local**: E2E de navegador com lightbox real continua disponível como regressão de UI (a inscrição + lightbox funcionam; só a notificação não chega - re-entrega manual via CLI valida o processador + CRM).
+- Produção segue o runbook operacional (README do plugin, §5–§10): credenciais de produção + ambiente Production + setup + teste.
+
 
 ### Cenário de teste do E2E de navegador (setup)
 
