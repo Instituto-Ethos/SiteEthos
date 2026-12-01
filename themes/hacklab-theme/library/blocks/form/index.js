@@ -1,7 +1,9 @@
 import { applyMasks } from '../../../assets/javascript/shared/masks'
+import { bindCepAutocomplete } from '../../../assets/javascript/shared/address'
 
 window.setTimeout(() => {
     applyMasks()
+    bindCepAutocomplete()
 
     const searchParams = new URLSearchParams(window.location.search)
 
