@@ -752,13 +752,26 @@ function import_contact( Entity $contact, Entity|null $account = null, bool $for
     }
 }
 
-function import_fut_projeto (Entity $entity): int | null {
+/**
+ * Imports (or updates) one CRM event (fut_projeto) into WordPress.
+ *
+ * Return semantics: the post ID when the event was created or actually
+ * updated; null when it was skipped (unchanged since the last sync),
+ * deleted (inactive in the CRM) or refused by the importer (e.g. missing
+ * dates). Callers that only care about side effects may ignore it.
+ *
+ * @param bool $force_update Re-syncs the event even when the CRM modifiedon
+ *                           did not advance (used by `wp incremental-migration
+ *                           --force`). Manually edited titles/content stay
+ *                           protected either way.
+ */
+function import_fut_projeto (Entity $entity, bool $force_update = false): int | null {
     $post_id = \hacklabr\event_exists_on_wp( $entity->Id );
 
     if ( empty( $post_id ) ) {
         $post_id = \hacklabr\create_event_on_wp( $entity );
     } else {
-        \hacklabr\update_event_on_wp( $post_id, $entity );
+        $post_id = \hacklabr\update_event_on_wp( $post_id, $entity, $force_update );
     }
 
     if ( empty( $post_id ) || is_wp_error( $post_id ) ) {
