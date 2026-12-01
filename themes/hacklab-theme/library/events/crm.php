@@ -53,17 +53,39 @@ function resolve_event_registration_count (Dynamics_Batch_Builder $batch, Dynami
 }
 
 function get_event_registration_count (string $project_id, int $total_slots): int {
+    $cache_key = 'ethos_event_reg_count_' . md5($project_id);
+    $cached = get_transient($cache_key);
+
+    if ($cached !== false) {
+        return (int) $cached;
+    }
+
     $client = get_client_on_dynamics();
 
     if (false === $client) {
         return 0;
     }
 
-    $batch = new Dynamics_Batch_Builder($client->getClient());
-    $count_ref = $batch->add_query('fut_participante', get_event_registration_count_filters($project_id), ['count' => true]);
-    $batch->execute();
+    try {
+        $batch = new Dynamics_Batch_Builder($client->getClient());
+        $count_ref = $batch->add_query('fut_participante', get_event_registration_count_filters($project_id), ['count' => true]);
+        $batch->execute();
+        $count = resolve_event_registration_count($batch, $count_ref, $project_id, $total_slots);
+    } catch (\Throwable $err) {
+        // Dataverse throttling (429) or transient outage: keep the event page
+        // up with a stale count when available; the registration handler still
+        // validates capacity against the CRM (R1a).
+        do_action('ethos_crm:log', 'Event registration count failed for project ' . $project_id . ': ' . $err->getMessage(), 'error');
 
-    return resolve_event_registration_count($batch, $count_ref, $project_id, $total_slots);
+        $stale = get_transient($cache_key . '_stale');
+
+        return ($stale !== false) ? (int) $stale : 0;
+    }
+
+    set_transient($cache_key, $count, 2 * MINUTE_IN_SECONDS);
+    set_transient($cache_key . '_stale', $count, HOUR_IN_SECONDS);
+
+    return $count;
 }
 
 /**
