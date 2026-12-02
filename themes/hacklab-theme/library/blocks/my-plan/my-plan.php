@@ -76,17 +76,20 @@ function render_my_plan_callback ($attributes) {
         }
     }
 
+    if ( empty( $change_plan_url ) ) {
+        return '';
+    }
+
     ob_start();
-?>
+    ?>
+
     <div class="my-plan">
         <div class="my-plan__summary">
-            <p><?php _ex('Your current plan:', 'membership', 'hacklabr') ?> <strong><?= $plan->label ?></strong>.</p>
-            <?php if (!empty($change_plan_url)): ?>
-            <a class="button button--outline my-plan__change" href="<?= esc_url($change_plan_url) ?>"><?= __('Alterar plano', 'hacklabr') ?></a>
-            <?php endif; ?>
+            <a class="button button--outline my-plan__change" href="<?= esc_url( $change_plan_url ) ?>"><?= _ex( 'Change plan', 'membership', 'hacklabr' ) ?></a>
         </div>
     </div>
-<?php
+
+    <?php
     $output = ob_get_clean();
 
     return $output;

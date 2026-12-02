@@ -133,10 +133,10 @@ msgstr "Situação"
 msgid "Benefits"
 msgstr "Benefícios"
 
-#: library/blocks/my-plan/my-plan.php:54
+#: library/blocks/my-plan/my-plan.php:88
 msgctxt "membership"
-msgid "Your current plan:"
-msgstr "Seu plano atual:"
+msgid "Change plan"
+msgstr "Alterar plano"
 
 #: library/blocks/subscription/subscription.php:45
 msgid "Date"

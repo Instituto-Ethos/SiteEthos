@@ -133,9 +133,9 @@ msgstr ""
 msgid "Benefits"
 msgstr ""
 
-#: library/blocks/my-plan/my-plan.php:54
+#: library/blocks/my-plan/my-plan.php:88
 msgctxt "membership"
-msgid "Your current plan:"
+msgid "Change plan"
 msgstr ""
 
 #: library/blocks/subscription/subscription.php:45

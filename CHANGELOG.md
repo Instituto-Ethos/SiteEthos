@@ -20,6 +20,16 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ## [Releases]
 
+## [v1.14.3] - 2026-12-02
+
+### Changed
+
+- Simplifica o bloco "Meu plano" para exibir apenas o botão "Alterar plano" (removido o texto "Seu plano atual: X"); o bloco não renderiza nada quando não há URL de troca de plano
+
+### Fixed
+
+- Corrige chamada `_ex()` do botão do bloco "Meu plano" com assinatura inválida (text domain ausente) que impedia a tradução do rótulo; strings de tradução atualizadas (.po/.pot/.mo)
+
 ## [v1.14.2] - 2026-12-02
 
 ### Changed
