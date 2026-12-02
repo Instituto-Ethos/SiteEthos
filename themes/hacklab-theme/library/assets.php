@@ -87,14 +87,30 @@ class Assets
     {
         $js_uri = get_theme_file_uri('/dist/js/functionalities/');
         $js_files = $this->get_js_files();
+        $assets_meta = require __DIR__ . '/../dist/assets.php';
 
         foreach ($js_files as $handle => $data) {
-            $src = $js_uri . $data['file'];
-            if ($data['pre-load']) {
-                echo "\n";
-                echo '<link rel="preload" id="' . esc_attr($handle) . '-preload" href="' . esc_url($src) . '" as="script">';
-                echo "\n";
+
+            // Preload runs on `wp_head` (front-end only): admin scripts are enqueued elsewhere
+            if ($data['admin']) {
+                continue;
             }
+
+            // Use the same condition as `enqueue_javascripts`, so we only preload what will be enqueued
+            if (! $data['pre-load'] || ! self::should_preload_asset($data)) {
+                continue;
+            }
+
+            // Append the same version used by `add_externalized_dependencies`,
+            // so the preloaded URL matches the enqueued script URL exactly
+            $asset_key = '/js/functionalities/' . $data['file'];
+            $version = $assets_meta[$asset_key]['version'] ?? get_bloginfo('version');
+
+            $src = add_query_arg('ver', $version, $js_uri . $data['file']);
+
+            echo "\n";
+            echo '<link rel="preload" id="' . esc_attr($handle) . '-preload" href="' . esc_url($src) . '" as="script">';
+            echo "\n";
         }
     }
     public function action_preload_fonts()
@@ -105,7 +121,8 @@ class Assets
             $src = $font_uri . $data['file'];
             if ($data['pre-load']) {
                 echo "\n";
-                echo '<link rel="preload" id="' . esc_attr($handle) . '-preload" href="' . esc_url($src) . '" as="font">';
+                // `crossorigin` is required: fonts are always fetched in anonymous CORS mode, without it the preload never matches the @font-face request
+                echo '<link rel="preload" id="' . esc_attr($handle) . '-preload" href="' . esc_url($src) . '" as="font" crossorigin>';
                 echo "\n";
             }
         }
