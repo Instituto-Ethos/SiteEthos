@@ -6,6 +6,7 @@
     line-height: $line-height--none;
     padding: $padding--small $padding--large;
     transition: $transition--default;
+    transition-property: background-color, color, border-color;
     text-transform: uppercase;
     font-weight: $font-weight--bold;
     text-decoration: none;

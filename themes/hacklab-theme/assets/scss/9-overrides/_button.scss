@@ -4,7 +4,6 @@
     }
 
     a {
-
         background-color: $color--high-pure;
         color: $color--low-pure;
         text-align: center;
@@ -15,7 +14,9 @@
         font-weight: $font-weight--bold;
         padding: $padding--small $padding--large !important;
         border: $border-width--medium solid $color--low-pure;
-        border-radius: $border-radius--medium;
+        border-radius: $border-radius--large;
+        transition: $transition--default;
+        transition-property: background-color, color, border-color;
 
         @include mobile {
             width: 100%;
@@ -25,11 +26,8 @@
 
         &:hover {
             color: $color--high-pure;
-            border-radius: $border-radius--medium;
             background: $color--low-pure;
             border: $border-width--medium solid $color--low-pure;
-
-
         }
 
     }
