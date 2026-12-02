@@ -1,5 +1,4 @@
 .choose-plan {
-
     .form-field__label {
         display: none;
     }
@@ -17,9 +16,30 @@
     }
 
     &__title {
-        width: 17px;
-        height: 17px;
-        margin-bottom: $margin--large;
+        margin-bottom: $margin--medium;
+
+        .choose-plan__icon {
+            background-position: center;
+            background-repeat: no-repeat;
+            background-size: cover;
+            display: inline-block;
+            height: 17px;
+            width: 17px;
+
+            &--ethos-agir {
+                background-image: url('#{$path--assets}/images/circle-conexao.png');
+            }
+            &--ethos-avancar {
+                background-image: url('#{$path--assets}/images/circle-essencial.png');
+            }
+            &--ethos-transformar {
+                background-image: url('#{$path--assets}/images/circle-vivencia.png');
+            }
+            &--manual {
+                background-image: url('#{$path--assets}/images/circle-institucional.png');
+            }
+        }
+
         strong {
             color: $color--primary-dark;
             text-align: center;
@@ -85,7 +105,7 @@
 
     }
     &__button{
-        margin-bottom: $margin--large;
+        margin-bottom: $margin--medium;
     }
     &__plan {
         display: flex;
@@ -95,7 +115,6 @@
         border-radius: 0px 0px 8px 8px;
         background: var(--High-light, #F2F3F4);
         box-shadow: 4px 6px 4px 0px rgba(0, 0, 0, 0.25);
-
 
         .choose-plan__title {
             order: 1;
@@ -107,42 +126,6 @@
 
         .choose-plan__text {
             order: 3;
-        }
-
-        &:nth-child(1) {
-            .choose-plan__title {
-                background-image: url('#{$path--assets}/images/circle-conexao.png');
-                background-size: cover;
-                background-position: center;
-                background-repeat: no-repeat;
-            }
-        }
-
-        &:nth-child(2) {
-            .choose-plan__title {
-                background-image: url('#{$path--assets}/images/circle-essencial.png');
-                background-size: cover;
-                background-position: center;
-                background-repeat: no-repeat;
-            }
-        }
-
-        &:nth-child(3) {
-            .choose-plan__title {
-                background-image: url('#{$path--assets}/images/circle-vivencia.png');
-                background-size: cover;
-                background-position: center;
-                background-repeat: no-repeat;
-            }
-        }
-
-        &:nth-child(4) {
-            .choose-plan__title {
-                background-image: url('#{$path--assets}/images/circle-institucional.png');
-                background-size: cover;
-                background-position: center;
-                background-repeat: no-repeat;
-            }
         }
     }
 

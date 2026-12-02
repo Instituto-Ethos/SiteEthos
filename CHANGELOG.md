@@ -12,11 +12,19 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ### Changed
 
+- Ajusta ícones dos planos de associação para serem definidos pelo nome do plano (classe CSS) em vez da ordem dos elementos
+
 ### Fixed
 
 ### Removed
 
 ## [Releases]
+
+## [v1.14.1] - 2026-12-02
+
+### Changed
+
+- Ajusta ícones dos planos de associação para serem definidos pelo nome do plano (classe CSS derivada de `sanitize_title`) em vez de seletores `:nth-child`
 
 ## [v1.14.0] - 2026-12-02
 

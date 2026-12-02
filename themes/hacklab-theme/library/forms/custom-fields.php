@@ -146,7 +146,8 @@ function render_association_plans_field (string $name, $value, array $definition
             <?php foreach ($planos as $i => $plano): ?>
             <div class="choose-plan__plan">
                 <div class="choose-plan__title">
-                    <strong><?= esc_html($plano->nome) ?></strong>
+                    <i class="choose-plan__icon choose-plan__icon--<?= esc_attr( sanitize_title( $plano->nome ) ); ?>"></i>
+                    <strong><?= esc_html( $plano->nome ) ?></strong>
                 </div>
                 <div class="choose-plan__button">
                     <button type="button" class="button" :class="plano === <?= $i ?> ? 'button--solid' : 'button--outline'" @click="plano = <?= $i ?>">
