@@ -17,6 +17,12 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ## [Releases]
 
+## [v1.13.2] - 2026-12-02
+
+### Fixed
+
+- Corrige avisos de "preloaded but not used" no console: URLs dos scripts pré-carregados agora incluem a versão do build (igual às enfileiradas), preload restrito aos scripts realmente enfileirados na requisição e atributo `crossorigin` nos preloads de fontes
+
 ## [v1.2.0] - 2025-09-17
 
 ### Added
