@@ -198,6 +198,7 @@
         "typography": {
             "customFontSize": false,
             "customLineHeight": false,
+            "defaultFontSizes": false,
             "dropCap": false,
             "fluid": false,
             "fontSizes": [
