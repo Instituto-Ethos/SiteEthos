@@ -50,9 +50,7 @@
                     <?php endif; ?>
 				</div>
 
-                <div class="main-header-lateral__desktop-content">
-                    <?= wp_nav_menu(['theme_location' => 'main-menu', 'container' => 'nav', 'menu_class' => 'menu', 'container_class' => 'main-header-lateral__menu-desktop']) ?>
-                </div>
+                <?php do_action( 'hacklabr/header/menus' ); ?>
 
                 <div class="main-header-lateral__search" x-init="$watch('searchOpen', (isOpen) => isOpen && document.querySelector('#search').focus())">
                     <?php get_search_form(); ?>
@@ -60,31 +58,24 @@
                         <iconify-icon icon="fa-solid:search"></iconify-icon>
                     </button>
                 </div>
+            </div>
 
-                <?php do_action( 'hacklabr/header/menus-end' ); ?>
-				</div>
-
-                <div class="main-header-lateral__mobile-content">
-                    <div class="main-header-lateral__social-content">
-                        <?= the_social_networks_menu( false ); ?>
-                    </div>
-
-                    <?= wp_nav_menu(['theme_location' => 'main-menu', 'container' => 'nav', 'menu_class' => 'menu', 'container_class' => 'main-header-lateral__menu-mobile']) ?>
-
-                    <div class="main-header-lateral__acessibilidade">
-                        <a href="#"><iconify-icon icon="material-symbols-light:contrast"></iconify-icon></a>
-                        <a href="#"><iconify-icon icon="ic:round-text-increase"></iconify-icon></a>
-                        <a href="#"><iconify-icon icon="ic:round-text-decrease"></iconify-icon></a>
-                        <a href="#"><iconify-icon icon="bi:volume-down-fill"></iconify-icon></a>
-                        <a href="#"><iconify-icon icon="fa:print"></iconify-icon></a>
-                    </div>
+            <div class="main-header-lateral__mobile-content">
+                <div class="main-header-lateral__social-content">
+                    <?= the_social_networks_menu( false ); ?>
                 </div>
-			</div>
 
+                <?= wp_nav_menu( ['theme_location' => 'main-menu', 'container' => 'nav', 'menu_class' => 'menu', 'container_class' => 'main-header-lateral__menu-mobile'] ); ?>
 
+                <div class="main-header-lateral__acessibilidade">
+                    <a href="#"><iconify-icon icon="material-symbols-light:contrast"></iconify-icon></a>
+                    <a href="#"><iconify-icon icon="ic:round-text-increase"></iconify-icon></a>
+                    <a href="#"><iconify-icon icon="ic:round-text-decrease"></iconify-icon></a>
+                    <a href="#"><iconify-icon icon="bi:volume-down-fill"></iconify-icon></a>
+                    <a href="#"><iconify-icon icon="fa:print"></iconify-icon></a>
+                </div>
+            </div>
         </div>
-
-
 	</header>
 
 	<div id="app">

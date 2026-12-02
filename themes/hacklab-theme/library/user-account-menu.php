@@ -50,7 +50,7 @@ function get_user_account_menu_items(): array {
 /**
  * Renders the user account menu in the header for logged-in users.
  *
- * Hooked to the 'hacklabr/header/menus-end' action.
+ * Hooked to the 'hacklabr/header/menus' action.
  */
 function render_user_account_menu(): void {
     if ( ! \is_user_logged_in() ) {
@@ -60,7 +60,7 @@ function render_user_account_menu(): void {
     $current_user = \wp_get_current_user();
     $items        = get_user_account_menu_items();
     ?>
-    <div class="user-account" x-data="{ open: false }" @click.outside="open = false">
+    <div class="user-account" x-data="{ open: false }" :class="{ 'user-account--open': open }" @click.outside="open = false">
         <button type="button" class="user-account__toggle" aria-haspopup="true" :aria-expanded="open" @click="open = !open">
             <iconify-icon icon="fa6-solid:user" aria-hidden="true"></iconify-icon>
             <span class="user-account__name"><?= esc_html( $current_user->display_name ); ?></span>
@@ -83,4 +83,4 @@ function render_user_account_menu(): void {
     </div>
     <?php
 }
-add_action( 'hacklabr/header/menus-end', 'hacklabr\\render_user_account_menu' );
+add_action( 'hacklabr/header/menus', 'hacklabr\\render_user_account_menu' );

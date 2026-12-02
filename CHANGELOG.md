@@ -20,6 +20,17 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ## [Releases]
 
+## [v1.14.2] - 2026-12-02
+
+### Changed
+
+- Refatora os menus do header para serem renderizados via action `hacklabr/header/menus` (menu principal e menu de conta do usuário), substituindo o hook `hacklabr/header/menus-end`
+- Adiciona efeito de rotação na seta do menu de conta do usuário, igual aos itens com submenu do header
+
+### Fixed
+
+- Corrige dropdown do menu de conta do usuário exibido sempre aberto (conflito de especificidade com as regras genéricas de `ul`/`li` do header; seletores qualificados com `.main-header-lateral`)
+
 ## [v1.14.1] - 2026-12-02
 
 ### Changed

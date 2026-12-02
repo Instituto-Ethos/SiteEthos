@@ -78,3 +78,25 @@ function hide_menu_item_if_logged_in_ethos($items, $menu, $args) {
     return $items;
 }
 add_filter('wp_get_nav_menu_items', 'hacklabr\\hide_menu_item_if_logged_in_ethos', 10, 3);
+
+/**
+ * Renders the main menu in the header.
+ *
+ * Hooked to the 'hacklabr/header/menus' action.
+ */
+function render_main_menu() {
+    ?>
+    <div class="main-header-lateral__desktop-content">
+        <?= wp_nav_menu(
+                [
+                    'theme_location'  => 'main-menu',
+                    'container'       => 'nav',
+                    'menu_class'      => 'menu',
+                    'container_class' => 'main-header-lateral__menu-desktop'
+                ]
+            ); ?>
+    </div>
+    <?php
+}
+add_action( 'hacklabr/header/menus', 'hacklabr\\render_main_menu' );
+
