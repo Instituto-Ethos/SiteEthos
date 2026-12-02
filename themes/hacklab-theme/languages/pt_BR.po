@@ -1302,6 +1302,10 @@ msgstr "Painel do associado"
 msgid "Logout"
 msgstr "Sair"
 
+#: library/user-account-menu.php
+msgid "My account"
+msgstr "Minha conta"
+
 #. Template Name of the theme
 msgid "Component Inventory"
 msgstr "Inventário de Componentes"

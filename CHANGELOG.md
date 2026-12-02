@@ -8,6 +8,7 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ### Added
 - Add role `manager_associates`
+- Adiciona menu de conta do usuário no header para usuários logados
 
 ### Changed
 
@@ -16,6 +17,12 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 ### Removed
 
 ## [Releases]
+
+## [v1.14.0] - 2026-12-02
+
+### Added
+
+- Adiciona menu de conta do usuário no header para usuários logados, com os itens "Minha conta" e "Sair" (filtrável via `hacklabr\user_account_menu_items`)
 
 ## [v1.13.2] - 2026-12-02
 
