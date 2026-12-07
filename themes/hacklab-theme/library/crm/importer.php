@@ -268,25 +268,56 @@ function delete_from_account( \WP_Post $post ) {
 
     global $wpdb;
 
-    $group_id = (int) get_post_meta( $post->ID, '_pmpro_group', true );
+    $account_id = (string) get_post_meta( $post->ID, '_ethos_crm_account_id', true );
+    $group_id   = (int) get_post_meta( $post->ID, '_pmpro_group', true );
 
     if ( ! empty( $group_id ) ) {
-        $wpdb->delete( $wpdb->prefix . 'pmprogroupacct_group_members', [
-            'group_id' => $group_id,
-        ], [ '%d' ] );
-
-        $wpdb->delete( $wpdb->prefix . 'pmprogroupacct_groups', [
-            'id' => $group_id,
-        ], [ '%d' ] );
-
-        $users = get_users( [
-            'meta_query' => [
+        // PMPro groups can be shared between organizations (e.g. when two CRM
+        // accounts resolve to the same primary contact). Only wipe the group
+        // records when no other organization references the group, and never
+        // delete users from another CRM account.
+        $shared_with = get_posts( [
+            'fields'       => 'ids',
+            'meta_query'   => [
                 [ 'key' => '_pmpro_group', 'value' => $group_id ],
             ],
+            'post__not_in' => [ $post->ID ],
+            'post_status'  => [ 'publish', 'draft', 'private', 'trash', 'ethos_under_progress' ],
+            'post_type'    => 'organizacao',
         ] );
 
-        foreach ( $users as $user ) {
-            wp_delete_user( $user->ID, null );
+        if ( empty( $shared_with ) ) {
+            $wpdb->delete( $wpdb->prefix . 'pmprogroupacct_group_members', [
+                'group_id' => $group_id,
+            ], [ '%d' ] );
+
+            $wpdb->delete( $wpdb->prefix . 'pmprogroupacct_groups', [
+                'id' => $group_id,
+            ], [ '%d' ] );
+
+            $users = get_users( [
+                'meta_query' => [
+                    [ 'key' => '_pmpro_group', 'value' => $group_id ],
+                ],
+            ] );
+
+            foreach ( $users as $user ) {
+                wp_delete_user( $user->ID, null );
+            }
+        } else {
+            do_action( 'ethos_crm:log', "PMPro group $group_id is shared with other organizations, deleting only the users of account " . ( $account_id ?: '(none)' ), 'warning' );
+
+            if ( ! empty( $account_id ) ) {
+                $users = get_users( [
+                    'meta_query' => [
+                        [ 'key' => '_ethos_crm_account_id', 'value' => $account_id ],
+                    ],
+                ] );
+
+                foreach ( $users as $user ) {
+                    wp_delete_user( $user->ID, null );
+                }
+            }
         }
     }
 
@@ -342,10 +373,21 @@ function add_user_to_group( int $user_id, int $group_id ) {
     try {
         $membership = \hacklabr\add_user_to_pmpro_group( $user_id, $group_id );
 
-        update_user_meta( $user_id, '_pmpro_group', $group_id );
+        if ( empty( $membership ) || ! ( $membership instanceof \PMProGroupAcct_Group_Member ) ) {
+            do_action( 'ethos_crm:log', "Failed to add user $user_id to PMPro group $group_id", 'error' );
+
+            return $group_id;
+        }
 
         \hacklabr\approve_user( $user_id, $membership->group_child_level_id );
-    } catch ( \Throwable $err ) {}
+
+        // Stamp the group meta only after the membership exists, so a failed
+        // membership does not link the user to a group (and organization)
+        // it does not belong to.
+        update_user_meta( $user_id, '_pmpro_group', $group_id );
+    } catch ( \Throwable $err ) {
+        do_action( 'ethos_crm:log', "Error adding user $user_id to PMPro group $group_id: " . $err->getMessage(), 'error' );
+    }
 
     return $group_id;
 }
