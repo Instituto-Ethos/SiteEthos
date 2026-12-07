@@ -223,7 +223,10 @@ if ( post_password_required( $post ) ) { ?>
 
 <main class="post-content stack container">
     <?php
-    if (empty($project_id) || hacklabr\is_paid_event($post_id) || hacklabr\is_legacy_event($post_id)) {
+    // Eventos do CRM (project_uuid) têm o conteúdo renderizado por
+    // [event-details] no bloco abaixo (content do WP ou fallback pro CRM) —
+    // renderizar the_content() aqui duplicaria o texto.
+    if ((empty($project_id) || hacklabr\is_paid_event($post_id) || hacklabr\is_legacy_event($post_id)) && empty($project_uuid)) {
         the_content();
     }
     ?>
