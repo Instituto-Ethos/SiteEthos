@@ -161,24 +161,22 @@ function wrap_edit_contacts_form ($form_html, $form) {
 
     $user_id = get_associated_user_id();
 
-    $group_id = (int) get_user_meta( $user_id, '_pmpro_group', true );
+    $contacts_query = get_organization_contacts_meta_query();
 
-    if (empty($group_id)) {
+    if (empty($contacts_query)) {
         return $form_html;
     }
 
     $ethos_admins = get_users([
-        'meta_query' => [
-            [ 'key' => '_pmpro_group', 'value' => $group_id ],
+        'meta_query' => array_merge($contacts_query, [
             [ 'key' => '_ethos_admin', 'value' => '1' ],
-        ],
+        ]),
     ]);
 
     $ethos_approvers = get_users([
-        'meta_query' => [
-            [ 'key' => '_pmpro_group', 'value' => $group_id ],
+        'meta_query' => array_merge($contacts_query, [
             [ 'key' => '_ethos_approver', 'value' => '1' ],
-        ],
+        ]),
     ]);
 
     $add_contact_str = esc_attr(__('Add contact', 'hacklabr'));
@@ -285,13 +283,12 @@ function wrap_edit_contacts_form ($form_html, $form) {
 
     $fields = $form['options']['fields'];
 
-    $group = get_pmpro_group($group_id);
-    $original_user = $group->group_parent_user_id;
+    // The primary contact of the organization (not the PMPro group parent,
+    // which can be shared between organizations).
+    $original_user = (int) get_post_field( 'post_author', get_associated_organization() );
 
     $contacts = get_users([
-        'meta_query' => [
-            [ 'key' => '_pmpro_group', 'value' => $group_id ],
-        ],
+        'meta_query' => $contacts_query,
         'orderby' => 'display_name',
     ]);
 
