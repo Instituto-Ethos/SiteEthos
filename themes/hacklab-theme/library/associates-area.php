@@ -51,7 +51,7 @@ function persist_managed_organization(): void {
         $current_cookie = isset( $_COOKIE['organization_id'] ) ? intval( $_COOKIE['organization_id'] ) : 0;
 
         if ( $organization_id && ( $organization_id !== $current_cookie ) && get_post_type( $organization_id ) === 'organizacao' ) {
-            setcookie( 'organization_id', (string) $organization_id, strtotime( '+8 hours' ) );
+            setcookie( 'organization_id', (string) $organization_id, strtotime( '+8 hours' ), '/' );
         }
     }
 }
@@ -59,7 +59,7 @@ add_action( 'init', 'hacklabr\\persist_managed_organization', 10 );
 
 function clean_managed_organization_on_logout(): void {
     if ( isset( $_COOKIE['organization_id'] ) ) {
-        setcookie( 'organization_id', $_COOKIE['organization_id'], 1 );
+        setcookie( 'organization_id', $_COOKIE['organization_id'], 1, '/' );
     }
 }
 add_action( 'wp_logout', 'hacklabr\\clean_managed_organization_on_logout' );
