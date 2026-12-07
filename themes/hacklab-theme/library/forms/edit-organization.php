@@ -124,14 +124,47 @@ function get_account_admin_contacts($account_id) {
     return array_filter($contact_ids);
 }
 
+/**
+ * Checks whether a user belongs to the organization being managed, so contact
+ * actions are never applied to users of another organization (PMPro groups
+ * can be shared between organizations).
+ * @param int $user_id Target user.
+ * @return bool
+ */
+function contacts_user_belongs_to_organization(int $user_id): bool {
+    $organization = get_associated_organization();
+
+    if (empty($organization)) {
+        return false;
+    }
+
+    if (empty(get_userdata($user_id))) {
+        return false;
+    }
+
+    $account_id = (string) get_post_meta($organization->ID, '_ethos_crm_account_id', true);
+
+    if (!empty($account_id)) {
+        return (string) get_user_meta($user_id, '_ethos_crm_account_id', true) === $account_id;
+    }
+
+    // Legacy fallback: same PMPro group as the associated user
+    $group_id = (int) get_user_meta(get_associated_user_id(), '_pmpro_group', true);
+
+    return !empty($group_id) && (int) get_user_meta($user_id, '_pmpro_group', true) === $group_id;
+}
+
 function contacts_add_admin($user_id) {
-    $group_id = (int) get_user_meta($user_id, '_pmpro_group', true);
+    $contacts_query = get_organization_contacts_meta_query();
+
+    if (empty($contacts_query)) {
+        return;
+    }
 
     $ethos_admins = get_users([
-        'meta_query' => [
-            [ 'key' => '_pmpro_group', 'value' => $group_id ],
+        'meta_query' => array_merge($contacts_query, [
             [ 'key' => '_ethos_admin', 'value' => '1' ],
-        ],
+        ]),
     ]);
 
     if (count($ethos_admins) < 3) {
@@ -143,13 +176,16 @@ function contacts_add_admin($user_id) {
 }
 
 function contacts_add_approver($user_id) {
-    $group_id = (int) get_user_meta($user_id, '_pmpro_group', true);
+    $contacts_query = get_organization_contacts_meta_query();
+
+    if (empty($contacts_query)) {
+        return;
+    }
 
     $current_approvers = get_users([
-        'meta_query' => [
-            [ 'key' => '_pmpro_group', 'value' => $group_id ],
+        'meta_query' => array_merge($contacts_query, [
             [ 'key' => '_ethos_approver', 'value' => 1 ],
-        ],
+        ]),
     ]);
     foreach ($current_approvers as $approver) {
         delete_user_meta($approver->ID, '_ethos_approver');
@@ -201,13 +237,16 @@ function contacts_delete_user($user_id) {
 }
 
 function contacts_remove_admin($user_id) {
-    $group_id = (int) get_user_meta($user_id, '_pmpro_group', true);
+    $contacts_query = get_organization_contacts_meta_query();
+
+    if (empty($contacts_query)) {
+        return;
+    }
 
     $ethos_admins = get_users([
-        'meta_query' => [
-            [ 'key' => '_pmpro_group', 'value' => $group_id ],
+        'meta_query' => array_merge($contacts_query, [
             [ 'key' => '_ethos_admin', 'value' => '1' ],
-        ],
+        ]),
     ]);
 
     if (count($ethos_admins) > 1) {
@@ -444,7 +483,7 @@ function validate_edit_organization_form($form_id, $form, $params) {
 
         if (empty($user_id)) {
             $group_id = (int) get_user_meta($current_user, '_pmpro_group', true);
-            $organization = get_organization_by_user();
+            $organization = get_associated_organization();
 
             $user_meta = array_merge($user_meta, [
                 '_pmpro_group' => $group_id,
@@ -470,9 +509,17 @@ function validate_edit_organization_form($form_id, $form, $params) {
                 \hacklabr\approve_user( $user_id, $membership->group_child_level_id );
             }
 
-            \ethos\crm\create_contact($user_id, $organization->ID);
+            if ( ! empty( $organization ) ) {
+                \ethos\crm\create_contact($user_id, $organization->ID);
+            }
             send_user_creation_email($user_id, $user_meta);
         } else {
+            // Never update a user from another organization (PMPro groups can
+            // be shared between organizations).
+            if (!contacts_user_belongs_to_organization($user_id)) {
+                return;
+            }
+
             $previous_meta = get_user_meta($user_id);
 
             wp_update_user([
@@ -496,6 +543,12 @@ function validate_edit_organization_form($form_id, $form, $params) {
         $user_id = (int) $params['_user_id'];
 
         if (empty($action) || empty($user_id)) {
+            return;
+        }
+
+        // Never act on users from another organization (PMPro groups can be
+        // shared between organizations).
+        if (!contacts_user_belongs_to_organization($user_id)) {
             return;
         }
 
