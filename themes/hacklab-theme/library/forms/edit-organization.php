@@ -495,11 +495,24 @@ function validate_edit_organization_form($form_id, $form, $params) {
             $user_id = wp_insert_user([
                 'display_name' => $user_meta['nome_completo'],
                 'user_email' => $user_meta['email'],
-                'user_login' => sanitize_title($user_meta['nome_completo']),
+                // Login derivado do nome colide com nomes repetidos — o
+                // gerador único (mesmo do importer) sufixa e elimina a
+                // classe de erro; o acesso segue por e-mail/senha.
+                'user_login' => \ethos\crm\generate_unique_user_login($user_meta['nome_completo']),
                 'user_pass' => $password,
                 'role' => 'subscriber',
                 'meta_input' => $user_meta,
             ]);
+
+            /*
+             * Falha rara de criação (race de e-mail etc.): sem fatal —
+             * registra no logger e re-renderiza o formulário, mesmo
+             * padrão do wizard (member-registration-2).
+             */
+            if (is_wp_error($user_id)) {
+                do_action('logger', 'edit-organization-contacts: user creation failed — ' . $user_id->get_error_message());
+                return;
+            }
 
             if ( ! empty( $group_id ) ) {
                 $membership = add_user_to_pmpro_group( $user_id, $group_id );
