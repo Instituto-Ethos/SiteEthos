@@ -36,7 +36,7 @@ get_header();
                         'orderby'        => 'date',
                         'order'          => 'DESC',
                         'meta_query'     => [
-                            [ 'key' => '_ethos_crm_account_id', 'compare' => 'EXISTS', 'value' => true ],
+                            [ 'key' => '_ethos_crm_account_id', 'compare' => 'EXISTS' ],
                         ],
                     ] );
 
