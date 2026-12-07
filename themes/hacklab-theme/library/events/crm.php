@@ -682,13 +682,16 @@ function create_registration (int $post_id, array $params) {
      * Novo modelo de créditos: inscrição de associada coberta pelo saldo da
      * parceria — o DEV-0007 do CRM consome 1 crédito da faixa
      * automaticamente na criação da participante (o site NÃO chama
-     * i4d_CriarTransacao). O contexto é o mesmo do gate RQ-0004 (já
-     * resolvido na entrada do formulário, cache estático do request).
+     * i4d_CriarTransacao). O contexto é o mesmo do gate (já resolvido na
+     * entrada do formulário, cache estático do request). Exige saldo na
+     * faixa: desde a Fase 2 a falta de crédito não bloqueia — sem saldo a
+     * inscrição segue para o checkout (com desconto do plano quando
+     * houver), nunca nasce como Pago/CREDITO sem crédito a consumir.
      */
     $balance_context = function_exists('hacklabr\get_event_balance_context')
         ? \hacklabr\get_event_balance_context($post_id)
         : null;
-    $covered_by_credits = (null !== $balance_context && !empty($balance_context['parceria_id']));
+    $covered_by_credits = (null !== $balance_context && !empty($balance_context['parceria_id']) && !empty($balance_context['saldo_na_faixa']));
 
     $voucher = null;
     if ($voucher_present) {
@@ -924,11 +927,11 @@ function create_registration (int $post_id, array $params) {
 
             /*
              * Checkout apenas para inscrições pagas NÃO cobertas por
-             * crédito (público geral, associada legada sem parceria, ou
-             * evento sem faixa). Associadas do novo modelo sem saldo na
-             * faixa são bloqueadas ANTES, no gate RQ-0004 (form.php), e o
-             * desconto do plano para pagamento em dinheiro é Fase 2
-             * (item 4.2: Fase 1 = preço cheio).
+             * crédito (público geral, associada legada sem parceria,
+             * evento sem faixa ou associada do novo modelo sem saldo na
+             * faixa — Fase 2: o desconto do plano é aplicado no preço pelo
+             * calculate_event_price, recalculado server-side no checkout
+             * Getnet).
              */
             if ($paid_event && !$covered_by_credits && (null === $voucher) && (969830000 === $courtesy_type)) {
                 $form = 'checkout';

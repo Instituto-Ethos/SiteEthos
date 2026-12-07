@@ -183,6 +183,49 @@ function get_plan_slug_from_crm (int $user_id): ?string {
     return null;
 }
 
+/**
+ * Taxa de desconto da parceria da associada no CRM (novo modelo), para
+ * eventos pagos.
+ *
+ * Mesma resolução de get_plan_slug_from_crm(): usuário → organização →
+ * CNPJ → saldo do CRM (sem bypass — lê o transient de ~60s; o gate de
+ * saldo já consulta fresh no submit). O desconto vem do plano da
+ * parceria (percentual, ex. 15.0 → 0.15).
+ *
+ * Fail-safe: qualquer ausência (plugin inativo, sem organização/CNPJ,
+ * WP_Error, API fora, parceria sem vigência, desconto zerado) → 0.0.
+ * Nunca lança exceção — consumers tratam 0 como "sem desconto do novo
+ * modelo" e seguem para o legado.
+ */
+function get_association_discount_rate (int $user_id): float {
+    if ( ! function_exists( 'hacklabr\consultar_saldo' ) || ! function_exists( 'hacklabr\parceria_esta_vigente' ) ) {
+        return 0.0;
+    }
+
+    $organization = get_organization_by_user( $user_id );
+
+    if ( empty( $organization ) ) {
+        return 0.0;
+    }
+
+    $cnpj = get_post_meta( $organization->ID, 'cnpj', true );
+
+    if ( empty( $cnpj ) ) {
+        return 0.0;
+    }
+
+    $saldo = \hacklabr\consultar_saldo( $cnpj );
+
+    if ( is_wp_error( $saldo )
+        || ! \hacklabr\parceria_esta_vigente( $saldo )
+        || ! isset( $saldo->plano->desconto )
+        || ( (float) $saldo->plano->desconto <= 0.0 ) ) {
+        return 0.0;
+    }
+
+    return (float) $saldo->plano->desconto / 100;
+}
+
 function get_pmpro_plan (int $user_id) {
     /*
      * Fonte híbrida (transição para o novo modelo): o plano da parceria

@@ -44,6 +44,13 @@
             color: $color--helper-dark;
         }
 
+        // Informação discreta (ex.: aviso de desconto da associação no
+        // formulário de inscrição em evento) — nem erro, nem sucesso.
+        &--notice {
+            color: $color--low-dark;
+            font-weight: $font-weight--medium;
+        }
+
         &--error {
             color: $color--warning-pure;
         }

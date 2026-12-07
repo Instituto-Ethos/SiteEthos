@@ -229,13 +229,13 @@ function get_event_registration_fields () {
             'required' => false,
         ];
 
-        $fields['voucher'] = [
-            'type' => 'text',
-            'class' => '-colspan-12',
-            'label' => __('Voucher', 'hacklabr'),
-            'placeholder' => __('Enter the voucher code, if you have any', 'hacklabr'),
-            'required' => false,
-        ];
+        // $fields['voucher'] = [
+        //     'type' => 'text',
+        //     'class' => '-colspan-12',
+        //     'label' => __('Voucher', 'hacklabr'),
+        //     'placeholder' => __('Enter the voucher code, if you have any', 'hacklabr'),
+        //     'required' => false,
+        // ];
     }
 
     if (class_exists('WPCaptcha_Functions')) {
@@ -351,12 +351,13 @@ function validate_event_registration_form (string $form_id, array $form, array $
         }
 
         /*
-         * Novo modelo de créditos (RQ-0004): bloqueio prévio de
-         * saldo/vigência para associadas com parceria no CRM. Sem dados do
-         * novo modelo (visitante, membro legado, evento sem faixa) → segue
-         * o fluxo atual. Nota de transição: o débito do crédito aguarda a
-         * definição da arquitetura de consumo (dúvida 1/I4D) — associadas
-         * COM saldo seguem para o checkout nesta fase.
+         * Novo modelo de créditos (RQ-0004): gate prévio para associadas
+         * com parceria no CRM. Fase 2: só bloqueia vigência encerrada —
+         * sem saldo na faixa a inscrição segue para o checkout (com
+         * desconto do plano quando houver); com saldo, nasce coberta por
+         * crédito (Pago/CREDITO, sem checkout). Sem dados do novo modelo
+         * (visitante, membro legado, evento sem faixa) → segue o fluxo
+         * atual.
          */
         $saldo_mensagem = check_event_balance_availability( $post_id );
 
@@ -384,6 +385,12 @@ add_action('hacklabr\\form_action', 'hacklabr\\validate_event_registration_form'
  * logado com organização/CNPJ + saldo do CRM com saldos por faixa + evento
  * classificado por faixa. Casos sem dados do novo modelo (visitante,
  * membro legado, evento sem faixa, API fora do ar) → null → fluxo atual.
+ *
+ * O boolean saldo_na_faixa separa "contexto existe" de "há crédito na
+ * faixa": desde a Fase 2 (desconto da associação em eventos pagos) a falta
+ * de saldo NÃO bloqueia — a inscrição segue para o checkout, com desconto
+ * do plano quando houver; com saldo, a inscrição nasce coberta por
+ * crédito (Pago/CREDITO) e sem checkout.
  *
  * Resolve UMA vez por request (cache estático): o gate valida na entrada
  * do formulário e a criação da participante reusa o mesmo saldo/parceria.
@@ -422,6 +429,7 @@ function get_event_balance_context ( int $post_id ): ?array {
                                 'organization_id' => (int) $organization->ID,
                                 'saldo'           => $saldo,
                                 'faixa'           => $faixa,
+                                'saldo_na_faixa'  => \hacklabr\tem_saldo_na_faixa( $saldo, $faixa ),
                                 'parceria_id'     => \hacklabr\normalizar_guid( $saldo->parceria->id ?? '' ),
                             ];
                         }
@@ -500,11 +508,20 @@ function get_event_gratuita_context ( int $post_id ): ?array {
 }
 
 /**
- * Checa saldo/vigência para inscrição em evento pago (novo modelo).
+ * Checa vigência para inscrição em evento pago (novo modelo).
+ *
+ * Fase 2 (desconto da associação em eventos pagos): o único bloqueio do
+ * novo modelo é a vigência encerrada da parceria. Sem saldo na faixa a
+ * inscrição NÃO é mais bloqueada — segue para o fluxo de pagamento, com
+ * desconto do plano quando houver (calculate_event_price) ou preço cheio.
+ * Associadas COM saldo na faixa continuam cobertas por crédito (Pago/
+ * CREDITO, sem checkout — events/crm.php).
  *
  * Retorna a mensagem de bloqueio ou null quando a inscrição deve seguir o
- * fluxo atual. Só opinam dados do novo modelo: parceria ativa no CRM (via
- * saldo da organização do usuário) e evento classificado por faixa.
+ * fluxo. Só opina com dados do novo modelo: parceria no CRM (via saldo da
+ * organização do usuário) e evento classificado por faixa. As demais
+ * regras de inscrição (vagas, datas, exclusividade para associados) seguem
+ * valendo pelo fluxo normal.
  */
 function check_event_balance_availability (int $post_id): ?string {
     $context = get_event_balance_context( $post_id );
@@ -517,13 +534,6 @@ function check_event_balance_availability (int $post_id): ?string {
 
     if ( ! \hacklabr\parceria_esta_vigente( $saldo ) ) {
         return __( 'A vigência da sua associação está encerrada. Entre em contato com o Ethos para renovar antes de se inscrever.', 'hacklabr' );
-    }
-
-    if ( ! \hacklabr\tem_saldo_na_faixa( $saldo, $context['faixa'] ) ) {
-        return sprintf(
-            __( 'Saldo insuficiente: sua associação não tem créditos disponíveis na Faixa %s. Verifique com o atendimento do Ethos a conversão de créditos de faixa superior.', 'hacklabr' ),
-            esc_html( $context['faixa'] )
-        );
     }
 
     return null;
@@ -599,7 +609,43 @@ function wrap_event_registration_form (string $form_html, array $form) {
         return $heading . $message;
     }
 
-    $form_html = $heading . $message . $form_html;
+    /*
+     * Fase 2 (desconto da associação em eventos pagos): aviso ao usuário
+     * do novo modelo com parceria vigente SEM saldo na faixa — a inscrição
+     * segue para o checkout com o desconto do plano aplicado no preço.
+     * Apenas no caminho do formulário normal: os estados 'hide' e
+     * 'checkout' retornam antes deste ponto. Fail-silent: qualquer dado
+     * faltando → sem aviso.
+     */
+    $notice = '';
+
+    if (is_paid_event($post_id) && function_exists('hacklabr\get_association_discount_rate')) {
+        $user_id = get_current_user_id();
+
+        if (!empty($user_id)) {
+            $balance_context = get_event_balance_context($post_id);
+
+            if (null !== $balance_context
+                && empty($balance_context['saldo_na_faixa'])
+                && !empty($balance_context['saldo']->plano->nome)) {
+
+                $discount_rate = \hacklabr\get_association_discount_rate($user_id);
+
+                if ($discount_rate > 0.0) {
+                    $notice = sprintf($message_template, 'notice', sprintf(
+                        __(
+                            'Sua associação (plano %s) tem %s%% de desconto nesta inscrição.',
+                            'hacklabr'
+                        ),
+                        esc_html($balance_context['saldo']->plano->nome),
+                        esc_html(number_format_i18n($discount_rate * 100))
+                    ));
+                }
+            }
+        }
+    }
+
+    $form_html = $heading . $message . $notice . $form_html;
 
     $search = 'enctype="multipart/form-data"';
     $form_html = str_replace($search, $search . ' x-data="{ formLoading: false }" @submit="formLoading = true"', $form_html);

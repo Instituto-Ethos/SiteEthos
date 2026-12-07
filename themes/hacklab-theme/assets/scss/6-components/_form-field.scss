@@ -24,6 +24,11 @@
         text-transform: uppercase;
     }
 
+    &__hint {
+        color: $color--low-light;
+        font-style: italic;
+    }
+
     &__required {
         color: $color--warning-pure;
     }
