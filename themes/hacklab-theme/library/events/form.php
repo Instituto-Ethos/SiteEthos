@@ -553,6 +553,65 @@ function form_spinner() {
     return ob_get_clean();
 }
 
+/**
+ * Resumo da inscrição existente exibido no lugar do formulário (estado 'registered') e acima do botão de pagamento (estado 'checkout'): número
+ * da inscrição, data e status + atalho para a área do associado (apenas para usuário logado - a área redireciona visitantes para o login).
+ */
+function render_event_registration_summary (array $details): string {
+    $items = [];
+
+    if (!empty($details['registration_number'])) {
+        $items[] = [
+            'label' => __('Registration number', 'hacklabr'),
+            'value' => $details['registration_number'],
+        ];
+    }
+
+    if (!empty($details['created_ts'])) {
+        $items[] = [
+            'label' => __('Registration date', 'hacklabr'),
+            'value' => wp_date(get_option('date_format'), (int) $details['created_ts']),
+        ];
+    }
+
+    $status_label = get_event_registration_status_label((int) ($details['status'] ?? -1));
+
+    if ('' !== $status_label) {
+        $items[] = [
+            'label' => __('Status', 'hacklabr'),
+            'value' => $status_label,
+        ];
+    }
+
+    $account_url = is_user_logged_in() ? get_associates_area_url() : '';
+
+    if (empty($items) && '' === $account_url) {
+        return '';
+    }
+
+    ob_start();
+?>
+    <div class="form__registration-summary">
+        <?php if (!empty($items)): ?>
+            <dl class="form__registration-summary-list">
+                <?php foreach ($items as $item): ?>
+                    <div class="form__registration-summary-item">
+                        <dt><?= esc_html($item['label']) ?></dt>
+                        <dd><?= esc_html($item['value']) ?></dd>
+                    </div>
+                <?php endforeach; ?>
+            </dl>
+        <?php endif; ?>
+        <?php if ('' !== $account_url): ?>
+            <p class="form__registration-summary-actions">
+                <a class="button button--outline" href="<?= esc_url($account_url) ?>"><?= esc_html__('My account', 'hacklabr') ?></a>
+            </p>
+        <?php endif; ?>
+    </div>
+<?php
+    return ob_get_clean();
+}
+
 function wrap_event_registration_form (string $form_html, array $form) {
     global $hl_event_registration;
 
@@ -572,6 +631,11 @@ function wrap_event_registration_form (string $form_html, array $form) {
         $message = sprintf($message_template, $hl_event_registration['status'], $hl_event_registration['message']);
         $awaiting_payment = $hl_event_registration['form'] === 'checkout';
 
+        if ($hl_event_registration['form'] === 'registered') {
+            // Inscrição confirmada: resumo no lugar do formulário.
+            return $heading . $message . render_event_registration_summary($hl_event_registration['details'] ?? []);
+        }
+
         if ($hl_event_registration['form'] === 'hide') {
             if ($hl_event_registration['status'] === 'success') {
                 $reload_link = sprintf('<p><button type="button" class="button button--solid" onclick="location.replace(location.href)">%s</button></p>', __('New registration', 'hacklabr'));
@@ -582,6 +646,20 @@ function wrap_event_registration_form (string $form_html, array $form) {
         }
     } else {
         $project_id = get_post_meta($post_id, 'entity_fut_projeto', true);
+
+        /*
+         * Detecção proativa: usuário logado com inscrição confirmada vê o resumo no lugar do formulário já no carregamento da página -
+         * antes da verificação de disponibilidade, pois para quem já está inscrito "inscrições encerradas" seria uma mensagem enganosa.
+         * Sem custo de CRM para visitante anônimo (cache por transient).
+         */
+        $confirmed_registration = get_logged_user_confirmed_registration($project_id);
+
+        if (null !== $confirmed_registration) {
+            $message = sprintf($message_template, 'success', __('You are already registered in this event.', 'hacklabr'));
+
+            return $heading . $message . render_event_registration_summary($confirmed_registration);
+        }
+
         $availability = check_event_availability($post_id, $project_id);
 
         if (!empty($availability['status'])) {
@@ -596,13 +674,14 @@ function wrap_event_registration_form (string $form_html, array $form) {
     if ($awaiting_payment) {
         if (function_exists('\ethos\payments\render_event_checkout')) {
             $params = get_event_registration_params();
+            $summary = render_event_registration_summary($hl_event_registration['details'] ?? []);
             $checkout = \ethos\payments\render_event_checkout(
                 $post_id,
                 $params,
                 __('Pay', 'hacklabr'),
                 'getnet-payment-button'
             );
-            return $heading . $message . $checkout;
+            return $heading . $message . $summary . $checkout;
         }
 
         $message = sprintf($message_template, 'error', __('Online payment is temporarily unavailable. Please contact us.', 'hacklabr'));

@@ -209,6 +209,24 @@ msgstr ""
 msgid "You are successfully registered to this event!"
 msgstr ""
 
+#: library/events/crm.php
+msgctxt "event registration"
+msgid "Confirmed"
+msgstr ""
+
+#: library/events/crm.php
+msgctxt "event registration"
+msgid "Payment pending"
+msgstr ""
+
+#: library/events/form.php
+msgid "Registration number"
+msgstr ""
+
+#: library/events/form.php
+msgid "Registration date"
+msgstr ""
+
 #: library/events/form.php:32
 msgctxt "area"
 msgid "Administration"

@@ -209,6 +209,24 @@ msgstr "Você já se inscreveu neste evento, mas o pagamento está pendente."
 msgid "You are successfully registered to this event!"
 msgstr "Inscrição realizada com sucesso!"
 
+#: library/events/crm.php
+msgctxt "event registration"
+msgid "Confirmed"
+msgstr "Confirmada"
+
+#: library/events/crm.php
+msgctxt "event registration"
+msgid "Payment pending"
+msgstr "Pagamento pendente"
+
+#: library/events/form.php
+msgid "Registration number"
+msgstr "Número da inscrição"
+
+#: library/events/form.php
+msgid "Registration date"
+msgstr "Data da inscrição"
+
 #: library/events/form.php:32
 msgctxt "area"
 msgid "Administration"

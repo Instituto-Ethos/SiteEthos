@@ -154,7 +154,8 @@ function check_event_availability (int $post_id, string $project_id): array {
  *      tipo de desconto difere  → replace (nova inscrição substitui a antiga)
  *  Pendente antiga (≥180d)                                           → replace (obsoleta)
  *
- * @return array|null ['action' => 'block'|'checkout'|'replace', 'participant_id' => uuid] ou null para prosseguir.
+ * @return array|null ['action' => 'block'|'checkout'|'replace', 'participant_id' => uuid, 'details' => array] ou null para prosseguir.
+ *                    'details' (resumo para exibição) só existe nas ações 'block' e 'checkout'.
  */
 function evaluate_participant_registration (EntityCollection $participants, string $incoming_discount_type): ?array {
     if (empty($participants->Entities)) {
@@ -173,7 +174,11 @@ function evaluate_participant_registration (EntityCollection $participants, stri
         }
 
         if (in_array((int) $status, [969830003, 969830050, 969830051, 969830052], true)) {
-            return ['action' => 'block', 'participant_id' => (string) $participant->Id];
+            return [
+                'action'         => 'block',
+                'participant_id' => (string) $participant->Id,
+                'details'        => extract_participant_summary($participant),
+            ];
         }
 
         if (969830007 === (int) $status) {
@@ -203,7 +208,11 @@ function evaluate_participant_registration (EntityCollection $participants, stri
         $existing_type = normalize_registration_discount_type((string) ($recent_pending->Attributes['fut_txt_tipodedesconto'] ?? ''));
 
         if ($existing_type === $incoming_discount_type) {
-            return ['action' => 'checkout', 'participant_id' => (string) $recent_pending->Id];
+            return [
+                'action'         => 'checkout',
+                'participant_id' => (string) $recent_pending->Id,
+                'details'        => extract_participant_summary($recent_pending),
+            ];
         }
 
         return ['action' => 'replace', 'participant_id' => (string) $recent_pending->Id];
@@ -214,6 +223,107 @@ function evaluate_participant_registration (EntityCollection $participants, stri
     }
 
     return null;
+}
+
+/**
+ * Resumo da participante para exibição no formulário (número da inscrição,
+ * data e status) — usado nos estados 'registered' e 'checkout' do fluxo de
+ * inscrição. Exige fut_txt_nro_inscricao no select da query de histórico.
+ */
+function extract_participant_summary ($participant): array {
+    $attributes = $participant->Attributes ?? [];
+
+    $status = $attributes['fut_set_statusoperacao'] ?? null;
+
+    if (is_object($status) && isset($status->Value)) {
+        $status = $status->Value;
+    }
+
+    $createdon = $attributes['createdon'] ?? null;
+
+    if ($createdon instanceof \DateTime) {
+        $created_ts = $createdon->getTimestamp();
+    } elseif (is_string($createdon) && false !== ($parsed = strtotime($createdon))) {
+        $created_ts = $parsed;
+    } else {
+        $created_ts = 0;
+    }
+
+    return [
+        'registration_number' => trim((string) ($attributes['fut_txt_nro_inscricao'] ?? '')),
+        'status'              => (int) $status,
+        'created_ts'          => $created_ts,
+    ];
+}
+
+/**
+ * Rótulo amigável do status da inscrição para o resumo exibido no lugar do
+ * formulário: os status que bloqueiam nova inscrição (Paga, Empenhada,
+ * Negociada, Paga Diretamente) leem-se como "Confirmada"; os pendentes como
+ * "Pagamento pendente". Vazio para os demais (item omitido do resumo).
+ */
+function get_event_registration_status_label (int $status): string {
+    return match ($status) {
+        969830003, 969830050, 969830051, 969830052 => _x('Confirmed', 'event registration', 'hacklabr'),
+        969830000, 969830001 => _x('Payment pending', 'event registration', 'hacklabr'),
+        default => '',
+    };
+}
+
+function get_confirmed_registration_cache_key (string $project_id, string $contact_id): string {
+    return 'ethos_event_reg_block_' . md5($project_id . ':' . $contact_id);
+}
+
+/**
+ * Detecção proativa (carregamento da página): resumo da inscrição confirmada
+ * do usuário logado no evento, exibido no lugar do formulário. Apenas o caso
+ * 'block' (Paga/Empenhada/Negociada/Paga Diretamente) — pendência de
+ * pagamento segue o fluxo pós-submit: o checkout cria um novo Payment Intent
+ * a cada render, custo indevido por page view. Cache curto por projeto +
+ * contato, atualizado no submit (create_registration).
+ */
+function get_logged_user_confirmed_registration (string $project_id): ?array {
+    if ('' === $project_id) {
+        return null;
+    }
+
+    $user_id = get_current_user_id();
+
+    if (empty($user_id)) {
+        return null;
+    }
+
+    $contact_id = get_user_meta($user_id, '_ethos_crm_contact_id', true);
+
+    if (empty($contact_id)) {
+        return null;
+    }
+
+    $cache_key = get_confirmed_registration_cache_key($project_id, $contact_id);
+    $cached = get_transient($cache_key);
+
+    if (false !== $cached) {
+        return is_array($cached) ? $cached : null;
+    }
+
+    $summary = null;
+
+    try {
+        $check = check_participant_registration($project_id, $contact_id, '');
+
+        if (is_array($check) && 'block' === $check['action']) {
+            $summary = $check['details'] ?? [];
+        }
+
+        // 0 = "não confirmada" (transients não distinguem false de ausência).
+        set_transient($cache_key, $summary ?? 0, 2 * MINUTE_IN_SECONDS);
+    } catch (\Throwable $err) {
+        // Fail-silent sem cachear: CRM indisponível no carregamento da página
+        // não pode derrubar o formulário — o submit revalida contra o CRM (R1b).
+        do_action('ethos_crm:log', 'Proactive registration check failed for project ' . $project_id . ': ' . $err->getMessage(), 'error');
+    }
+
+    return $summary;
 }
 
 function check_participant_registration (string $project_id, ?string $contact_id, string $incoming_discount_type): ?array {
@@ -229,7 +339,7 @@ function check_participant_registration (string $project_id, ?string $contact_id
             ['field' => '_fut_lk_contato_value', 'value' => $contact_id],
         ], [
             'cache'    => false,
-            'select'   => ['fut_set_statusoperacao', 'createdon', 'fut_txt_tipodedesconto'],
+            'select'   => ['fut_set_statusoperacao', 'createdon', 'fut_txt_tipodedesconto', 'fut_txt_nro_inscricao'],
             'per_page' => 20,
             'orderby'  => 'createdon',
             'order'    => 'DESC',
@@ -513,7 +623,7 @@ function create_registration (int $post_id, array $params) {
             ['field' => '_fut_lk_projeto_value', 'value' => $project_id],
             ['field' => '_fut_lk_contato_value', 'value' => $contact_uuid],
         ], [
-            'select'   => ['fut_participanteid', 'fut_set_statusoperacao', 'createdon', 'fut_txt_tipodedesconto'],
+            'select'   => ['fut_participanteid', 'fut_set_statusoperacao', 'createdon', 'fut_txt_tipodedesconto', 'fut_txt_nro_inscricao'],
             'per_page' => 20,
             'orderby'  => 'createdon',
             'order'    => 'desc',
@@ -596,7 +706,7 @@ function create_registration (int $post_id, array $params) {
                 ['field' => '_fut_lk_projeto_value', 'value' => $project_id],
                 ['field' => '_fut_lk_contato_value', 'value' => $contact_uuid],
             ], [
-                'select'   => ['fut_participanteid', 'fut_set_statusoperacao', 'createdon', 'fut_txt_tipodedesconto'],
+                'select'   => ['fut_participanteid', 'fut_set_statusoperacao', 'createdon', 'fut_txt_tipodedesconto', 'fut_txt_nro_inscricao'],
                 'per_page' => 20,
                 'orderby'  => 'createdon',
                 'order'    => 'desc',
@@ -730,10 +840,25 @@ function create_registration (int $post_id, array $params) {
 
     if (is_array($registration_check)) {
         if ('block' === $registration_check['action']) {
+            /*
+             * Inscrição confirmada: formulário é ocultado e substituído pelo
+             * resumo da inscrição (estado 'registered') — a mensagem não é
+             * um erro. O resumo também alimenta o cache da detecção proativa
+             * no carregamento da página (get_logged_user_confirmed_registration).
+             */
+            $details = $registration_check['details'] ?? [];
+
+            if (!empty($contact_uuid)) {
+                set_transient(get_confirmed_registration_cache_key($project_id, $contact_uuid), $details, 2 * MINUTE_IN_SECONDS);
+            }
+
             return [
-                'status'  => 'error',
-                'form'    => 'clean',
-                'message' => __('You are already registered in this event.', 'hacklabr'),
+                'status'     => 'success',
+                'form'       => 'registered',
+                'message'    => __('You are already registered in this event.', 'hacklabr'),
+                'entity_id'  => $registration_check['participant_id'],
+                'contact_id' => $contact_id,
+                'details'    => $details,
             ];
         }
 
@@ -746,6 +871,7 @@ function create_registration (int $post_id, array $params) {
                 'message'    => __('You are registered to this event, but payment is pending.', 'hacklabr'),
                 'entity_id'  => $registration_check['participant_id'],
                 'contact_id' => $contact_id,
+                'details'    => $registration_check['details'] ?? [],
             ];
         }
 
@@ -940,12 +1066,25 @@ function create_registration (int $post_id, array $params) {
                 $message = __('You are successfully registered to this event!', 'hacklabr');
             }
 
+            $details = [
+                'registration_number' => (string) $attibutes['fut_txt_nro_inscricao'],
+                'status'              => (int) $attibutes['fut_set_statusoperacao'],
+                'created_ts'          => time(),
+            ];
+
+            // Alimenta a detecção proativa: um reload imediato da página já
+            // mostra o resumo da inscrição confirmada no lugar do formulário.
+            if (!empty($contact_uuid) && 'checkout' !== $form) {
+                set_transient(get_confirmed_registration_cache_key($project_id, $contact_uuid), $details, 2 * MINUTE_IN_SECONDS);
+            }
+
             return [
                 'status'     => 'success',
                 'form'       => $form,
                 'message'    => $message,
                 'entity_id'  => $participant_result['entity_id'],
                 'contact_id' => $contact_id,
+                'details'    => $details,
             ];
         }
 

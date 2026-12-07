@@ -56,6 +56,41 @@
         }
     }
 
+    // Resumo da inscrição existente, exibido no lugar do formulário de
+    // inscrição em evento (estado 'registered') ou acima do checkout.
+    &__registration-summary {
+        margin-block: $gap--medium;
+
+        &-list {
+            background-color: $color--high-light;
+            border-radius: $border-radius--medium;
+            display: grid;
+            gap: $gap--small;
+            margin: 0;
+            max-width: $grid--narrow;
+            padding: $padding--medium;
+        }
+
+        &-item {
+            display: flex;
+            gap: $gap--small;
+            justify-content: space-between;
+
+            dt {
+                font-weight: $font-weight--bold;
+            }
+
+            dd {
+                margin: 0;
+            }
+        }
+
+        &-actions {
+            display: inline-block;
+            margin-top: $gap--large;
+        }
+    }
+
     &__loading {
         align-items: center;
         display: flex;
