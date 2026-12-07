@@ -101,6 +101,76 @@ function get_associated_user_id(): int {
     return $user_id;
 }
 
+/**
+ * Returns the organization associated with the current context: the managed
+ * organization for admin-relationship users, otherwise the latest
+ * organization authored by the associated user.
+ * Unlike `get_organization_by_user()`, it does not resolve the organization
+ * through the PMPro group, which can be shared between organizations.
+ * @return \WP_Post|null
+ */
+function get_associated_organization(): ?\WP_Post {
+    $organization_id = get_managed_organization_id();
+
+    if ( empty( $organization_id ) ) {
+        $organizations = get_posts( [
+            'author'         => get_associated_user_id(),
+            'orderby'        => 'date',
+            'order'          => 'DESC',
+            'post_status'    => [ 'publish', 'draft', 'private', 'ethos_under_progress' ],
+            'post_type'      => 'organizacao',
+            'posts_per_page' => 1,
+        ] );
+
+        $organization_id = $organizations[0]->ID ?? 0;
+    }
+
+    if ( empty( $organization_id ) ) {
+        return null;
+    }
+
+    $post = get_post( $organization_id );
+
+    return ( $post instanceof \WP_Post ) ? $post : null;
+}
+
+/**
+ * Builds the usermeta clauses that scope contacts to the organization's CRM
+ * account. Contacts are listed by the CRM account instead of the PMPro group
+ * because groups can be shared between organizations. Falls back to the PMPro
+ * group for legacy organizations without a CRM account id.
+ * @param \WP_Post|int|null $organization Organization post (defaults to the associated one).
+ * @return array[] Clauses for get_users() meta_query. Empty when neither the
+ *                 organization account nor the PMPro group can be resolved.
+ */
+function get_organization_contacts_meta_query( $organization = null ): array {
+    if ( empty( $organization ) ) {
+        $organization = get_associated_organization();
+    }
+
+    $organization_id = ( $organization instanceof \WP_Post ) ? $organization->ID : (int) $organization;
+
+    if ( ! empty( $organization_id ) ) {
+        $account_id = (string) get_post_meta( $organization_id, '_ethos_crm_account_id', true );
+
+        if ( ! empty( $account_id ) ) {
+            return [
+                [ 'key' => '_ethos_crm_account_id', 'value' => $account_id ],
+            ];
+        }
+    }
+
+    $group_id = (int) get_user_meta( get_associated_user_id(), '_pmpro_group', true );
+
+    if ( ! empty( $group_id ) ) {
+        return [
+            [ 'key' => '_pmpro_group', 'value' => $group_id ],
+        ];
+    }
+
+    return [];
+}
+
 function is_associates_area_page( \WP_Post|int|null $post = null ): bool {
     return get_page_template_slug( $post ) == 'template-associates-area.php';
 }
