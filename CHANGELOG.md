@@ -7,18 +7,33 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 ## [Unreleased]
 
 ### Added
-- Add role `manager_associates`
-- Adiciona menu de conta do usuário no header para usuários logados
 
 ### Changed
-
-- Ajusta ícones dos planos de associação para serem definidos pelo nome do plano (classe CSS) em vez da ordem dos elementos
 
 ### Fixed
 
 ### Removed
 
 ## [Releases]
+
+## [v1.16.0] - 2026-12-09
+
+### Added
+- Gate de vigência estendido (RQ-0004): eventos que exigem crédito (pagos com faixa) ou associação (exclusivos de associados) bloqueiam proativamente a associada do novo modelo com vigência encerrada — o formulário não renderiza e o aviso aparece no lugar (render e submit); resolve o gap de parceria vencida com saldos vazios (a vigência é avaliada pela parceria, não pelos saldos)
+- Aviso de vigência encerrada no bloco "Meu saldo" da área da associada (`my-balance`): quando a `dataFim` da parceria passou, a linha de vigência é substituída por "Sua associação está encerrada desde ..."; o bloco passa a renderizar mesmo sem saldos quando há parceria
+
+### Changed
+- Login de associada do novo modelo com vigência encerrada: deixou de ser bloqueado no `wp_authenticate_user` (a associada entra e vê o aviso no bloco de saldo; o bloqueio efetivo passa a ser o gate da inscrição em eventos)
+- Contexto de associação do novo modelo unificado em `get_user_association_context()` (user → org → CNPJ → saldo/parceria do CRM, com cache estático por request), agora compartilhado pelo gate de vigência, pelo contexto de créditos (`get_event_balance_context`) e pelo gratuito (`get_event_gratuita_context`)
+
+## [v1.15.0] - 2026-12-07
+
+### Added
+- Add role `manager_associates`
+- Adiciona menu de conta do usuário no header para usuários logados
+
+### Changed
+- Oculta o formulário de inscrição para usuárias com inscrição confirmada, exibindo o resumo da inscrição (número, data e status) no lugar
 
 ## [v1.14.3] - 2026-12-02
 

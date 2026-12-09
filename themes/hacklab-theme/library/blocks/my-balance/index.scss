@@ -17,6 +17,10 @@
     &__vigencia {
         color: $color--primary-dark;
         font-size: $font-size--large;
+
+        &--expired {
+            color: $color--warning-pure;
+        }
     }
 
     &__faixas {

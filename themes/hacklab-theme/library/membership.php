@@ -369,33 +369,12 @@ function require_active_account_for_login(\WP_User|\WP_Error $user) {
         }
 
         /*
-         * Novo modelo de associação: vigência da parceria (dataFim), via
-         * API de saldo do CRM (cache curto; a API devolve a parceria
-         * vigente). Vigência encerrada → acesso expira junto. Sem dados
-         * no CRM (membros em transição/legados) → não bloqueia.
+         * Novo modelo de associação: vigência encerrada da parceria NÃO
+         * bloqueia mais o login — a associada entra e vê o aviso no bloco
+         * de saldo da área do associado (my-balance); o bloqueio efetivo
+         * acontece proativamente na inscrição de eventos que exigem
+         * crédito ou associação (check_event_membership_availability).
          */
-        if (function_exists('hacklabr\consultar_saldo')) {
-            $organization = get_organization_by_user($user->ID);
-
-            if (!empty($organization)) {
-                $cnpj = get_post_meta($organization->ID, 'cnpj', true);
-
-                if (!empty($cnpj)) {
-                    $saldo = \hacklabr\consultar_saldo($cnpj);
-
-                    if (!is_wp_error($saldo) && !empty($saldo->parceria->dataFim)) {
-                        $fim = \DateTimeImmutable::createFromFormat('Y-m-d\TH:i:s\Z', $saldo->parceria->dataFim);
-
-                        if ($fim && time() >= $fim->getTimestamp()) {
-                            return new \WP_Error('failed', sprintf(
-                                'Sua associação expirou em %s. Entre em contato para renovar.',
-                                $fim->format('d/m/Y')
-                            ));
-                        }
-                    }
-                }
-            }
-        }
     }
 
     return $user;

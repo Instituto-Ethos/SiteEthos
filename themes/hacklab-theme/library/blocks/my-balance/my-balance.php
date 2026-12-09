@@ -28,7 +28,21 @@ function get_my_balance_data () {
         ? consultar_saldo_detalhado( $cnpj )
         : consultar_saldo( $cnpj );
 
-    if ( is_wp_error( $balance ) || empty( $balance->saldos ) ) {
+    if ( is_wp_error( $balance ) ) {
+        return null;
+    }
+
+    /*
+     * Sem saldos E sem parceria → nada a mostrar (conta sem associação
+     * no novo modelo). Com parceria o bloco permanece mesmo sem saldos:
+     * o saldo zera ao fim da vigência e é aqui que a associada vê o
+     * aviso de encerramento.
+     */
+    $parceria = $balance->parceria ?? null;
+    $tem_parceria = ! empty( $parceria )
+        && ( ! empty( $parceria->id ) || ! empty( $parceria->dataFim ) || ! empty( $parceria->dataInicio ) );
+
+    if ( empty( $balance->saldos ) && ! $tem_parceria ) {
         return null;
     }
 
@@ -48,9 +62,15 @@ function render_my_balance_callback ( $attributes ) {
     $total_utilizados = ( ! empty( $utilizados['disponivel'] ) ) ? (int) $utilizados['total'] : null;
 
     $vigencia = '';
+    $vigencia_encerrada = false;
+
     if ( ! empty( $balance->parceria->dataFim ) ) {
         $fim = \DateTimeImmutable::createFromFormat( 'Y-m-d\TH:i:s\Z', $balance->parceria->dataFim );
-        $vigencia = $fim ? $fim->format( 'd/m/Y' ) : '';
+
+        if ( $fim ) {
+            $vigencia = $fim->format( 'd/m/Y' );
+            $vigencia_encerrada = time() >= $fim->getTimestamp();
+        }
     }
 
     ob_start();
@@ -58,7 +78,9 @@ function render_my_balance_callback ( $attributes ) {
     <div class="my-balance">
         <div class="my-balance__summary">
             <p><?php esc_html_e( 'Seus créditos disponíveis no plano', 'hacklabr' ); ?> <strong><?= esc_html( $plano ) ?></strong>.</p>
-            <?php if ( '' !== $vigencia ) : ?>
+            <?php if ( '' !== $vigencia && $vigencia_encerrada ) : ?>
+                <p class="my-balance__vigencia my-balance__vigencia--expired"><?php printf( esc_html__( 'Sua associação está encerrada desde %s. Entre em contato para renovar.', 'hacklabr' ), '<strong>' . esc_html( $vigencia ) . '</strong>' ); ?></p>
+            <?php elseif ( '' !== $vigencia ) : ?>
                 <p class="my-balance__vigencia"><?php printf( esc_html__( 'Vigência da associação até %s', 'hacklabr' ), '<strong>' . esc_html( $vigencia ) . '</strong>' ); ?></p>
             <?php endif; ?>
         </div>
