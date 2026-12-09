@@ -224,4 +224,4 @@ flowchart TD
 | `plugins/EthosDynamics365IntegrationPlugin/.../includes/events.php` | Espelho TEC dos eventos (`create_event_on_wp` / `update_event_on_wp`: criação, update protegido, exclusão de inativos, guard de datas ausentes) |
 | `themes/hacklab-theme/library/cron.php` | Agendamentos (início diário às 02:00 e tick de chunks a cada 5 min) |
 | `plugins/EthosDynamics365IntegrationPlugin/.../includes/helpers.php` | Consulta paginada por número de página (`get_crm_entities_page`) |
-| `plugins/EthosDynamics365IntegrationPlugin/.../includes/admin-menu.php` | Painel admin (status, fase e progresso do ciclo, última execução, logs) |
+| `plugins/EthosDynamics365IntegrationPlugin/.../includes/admin-menu.php` | Painel admin (status, fase e progresso do ciclo, última execução, logs; seção "Sync manual (debug)" para importar entidade pontual — conta/contato/evento, com force e diagnóstico de falhas — e lote de eventos) |
