@@ -1,8 +1,8 @@
 .form-field {
 
-    & > * {
-        display: block;
-    }
+    // & > * {
+    //     display: block;
+    // }
 
     &__error, &__hint {
         font-size: $font-size--small;
