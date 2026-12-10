@@ -104,6 +104,41 @@ function map_contact_attributes( int $user_id, int|null $post_id = null ) {
         }
     }
 
+    /*
+     * Endereço da pessoa: mapeado apenas quando preenchido nas metas do usuário. update_contact roda a cada edição do perfil ("Meus dados"),
+     * e enviar campos vazios limparia o endereço já existente no CRM (ex.: contato importado). Mesmo schema de endereço da conta (address1_* + fut_address1_*) - origem do billing_address exigido pelo checkout de eventos pagos.
+     */
+    $contact_address_fields = [
+        'end_logradouro'  => 'fut_address1_logradouro',
+        'end_numero'      => 'fut_address1_nro',
+        'end_complemento' => 'address1_line2',
+        'end_bairro'      => 'address1_line3',
+        'end_cidade'      => 'address1_city',
+        'end_cep'         => 'address1_postalcode'
+    ];
+
+    foreach ( $contact_address_fields as $meta_key => $attribute_key ) {
+        $value = trim( get_meta( $user_meta, $meta_key ) );
+
+        if ( '' === $value ) {
+            continue;
+        }
+
+        $attributes[ $attribute_key ] = ( 'end_cep' === $meta_key )
+            ? preg_replace( '/\D/', '', $value )
+            : $value;
+    }
+
+    $endereco_estado = trim( (string) get_meta( $user_meta, 'end_estado' ) );
+
+    if ( '' !== $endereco_estado ) {
+        $estado_value = BrazilianUF::fromCode( $endereco_estado );
+
+        if ( null !== $estado_value ) {
+            $attributes['fut_pl_estado'] = $estado_value;
+        }
+    }
+
     return $attributes;
 }
 

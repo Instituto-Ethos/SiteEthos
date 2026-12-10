@@ -67,6 +67,80 @@ export function applyAddressToForm (address) {
 }
 
 /**
+ * Suggest the municipalities of the selected state while typing the city (IBGE public API, cached per UF in memory). Datalist is a suggestion
+ * only: values from prefill or the CRM are never blocked, and a failed request just leaves the field as free text. Idempotent.
+ */
+export function bindCityAutocomplete () {
+    const stateSelect = document.querySelector('select#end_estado')
+    const cityInput = document.querySelector('input#end_cidade')
+
+    if (!stateSelect || !cityInput || cityInput.dataset.cityBound) {
+        return
+    }
+
+    cityInput.dataset.cityBound = 'true'
+
+    let datalist = document.querySelector('#end_cidade__options')
+
+    if (!datalist) {
+        datalist = document.createElement('datalist')
+        datalist.id = 'end_cidade__options'
+        cityInput.after(datalist)
+    }
+
+    cityInput.setAttribute('list', 'end_cidade__options')
+
+    const populateCities = async () => {
+        const uf = stateSelect.value
+
+        if (!uf) {
+            return
+        }
+
+        try {
+            const cities = await getCitiesByUf(uf)
+            const fragment = document.createDocumentFragment()
+
+            cities.forEach((city) => {
+                const option = document.createElement('option')
+                option.value = city
+                fragment.appendChild(option)
+            })
+
+            datalist.replaceChildren(fragment)
+        } catch (err) {
+            // Silent degradation: the field stays free text.
+        }
+    }
+
+    // Prefill (server-side or ViaCEP) may already have a state selected.
+    populateCities()
+
+    stateSelect.addEventListener('change', populateCities)
+}
+
+const IBGE_MUNICIPIOS_URL = 'https://servicodados.ibge.gov.br/api/v1/localidades/estados/'
+
+const cityCacheByUf = {}
+
+async function getCitiesByUf (uf) {
+    if (cityCacheByUf[uf]) {
+        return cityCacheByUf[uf]
+    }
+
+    const response = await fetch(`${IBGE_MUNICIPIOS_URL}${uf}/municipios?orderBy=nome`)
+
+    if (!response.ok) {
+        throw new Error('request_failed')
+    }
+
+    const municipalities = await response.json()
+    cityCacheByUf[uf] = municipalities.map((municipality) => municipality.nome)
+
+    return cityCacheByUf[uf]
+}
+
+/**
  * Wire the CEP field of a hacklabr form to fetch the address from ViaCEP
  * and fill the remaining address fields automatically. Idempotent: the
  * field is bound only once, even if called by multiple scripts.

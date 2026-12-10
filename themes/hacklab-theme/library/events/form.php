@@ -277,10 +277,25 @@ function get_event_registration_params () {
             $post_meta = get_post_meta($organization->ID);
 
             foreach ($fields as $key => $field) {
+                /*
+                 * Endereço de cobrança da pessoa, nunca o da empresa: o prefill dos campos end_* vem de get_user_address_params().
+                 */
+                if ( str_starts_with( $key, 'end_' ) ) {
+                    continue;
+                }
+
                 if (empty($params[$key]) && !empty($post_meta[$key])) {
                     $params[$key] = $post_meta[$key][0];
                 }
             }
+        }
+
+        /*
+         * Auto-complete do endereço para usuários logados (evento pago): metas do perfil (end_*) com prioridade sobre o espelho do contato
+         * no CRM (_ethos_crm:address1_*). Campos end_* só existem em pago.
+         */
+        if ( is_paid_event( get_the_ID() ) ) {
+            $params = array_merge(get_user_address_params($user_id), $params);
         }
 
         if ((empty($params['area']) || !is_numeric($params['area'])) && !empty($user_meta['_ethos_crm:fut_pl_area'])) {

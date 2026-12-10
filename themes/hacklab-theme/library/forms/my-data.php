@@ -24,6 +24,13 @@ function get_my_data_params ($form) {
                 $params[$key] = $meta[$key][0];
             }
         }
+
+        /*
+         * Endereço: as metas planas end_* já são cobertas pelo loop acima;
+         * o espelho do contato no CRM (_ethos_crm:address1_*) cobre o primeiro acesso de contatos importados com endereço que nunca
+         * passaram pelo perfil.
+         */
+        $params = array_merge( get_user_address_params( $user_id ), $params );
     }
 
     return $params;

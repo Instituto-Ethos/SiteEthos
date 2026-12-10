@@ -865,6 +865,26 @@ function create_registration (int $post_id, array $params) {
         if ('checkout' === $registration_check['action']) {
             // Same discount type: re-open payment on the existing registration
             // (legacy "Acesso link pagamento" — a fresh Payment Intent).
+
+            /*
+             * Caminho do re-checkout: antes de retornar, o contato não era atualizado - o endereço informado no formulário era descartado
+             * e o contato ficava sem endereço no CRM, derrubando o checkout posterior pela página de status (gating do gateway). Aplica a
+             * mesma política de atualização do fluxo normal (endereço incluso) com fail-silent: o checkout renderizado a seguir usa os params do POST, não o CRM.
+             */
+            if ( $paid_event && is_string( $contact_id ) && !empty( $contact_id ) ) {
+                try {
+                    $update_attributes = build_registration_contact_update_attributes( $params, $contact_identity, $contact_id );
+
+                    if ( ! empty( $update_attributes ) ) {
+                        \hacklabr\update_crm_entity( 'contact', $contact_id, $update_attributes );
+
+                        mirror_registration_contact_to_user( $contact_id, $params, $update_attributes );
+                    }
+                } catch ( \Throwable $err ) {
+                    do_action('ethos_crm:log', 'Re-checkout contact update failed (' . $err->getMessage() . ')', 'error');
+                }
+            }
+
             return [
                 'status'     => 'success',
                 'form'       => 'checkout',

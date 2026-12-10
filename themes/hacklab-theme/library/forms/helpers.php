@@ -76,13 +76,10 @@ function get_address_fields (): array {
             'placeholder' => __('Enter the neighborhood', 'hacklabr'),
             'required' => true,
         ],
-        'end_cidade' => [
-            'type' => 'text',
-            'class' => '-colspan-6',
-            'label' => __('City', 'hacklabr'),
-            'placeholder' => __('Enter the city', 'hacklabr'),
-            'required' => true,
-        ],
+        /*
+         * Estado antes da cidade: o estado define o vocabulário do campo seguinte - bindCityAutocomplete() sugere os municípios da UF
+         * selecionada (API pública do IBGE) enquanto a cidade é digitada.
+         */
         'end_estado' => [
             'type' => 'select',
             'class' => '-colspan-6',
@@ -96,9 +93,89 @@ function get_address_fields (): array {
                 return true;
             },
         ],
+        'end_cidade' => [
+            'type'        => 'text',
+            'class'       => '-colspan-6',
+            'label'       => __( 'City', 'hacklabr' ),
+            'placeholder' => __( 'Enter the city', 'hacklabr' ),
+            'required'    => true
+        ],
     ];
 
     return $fields;
+}
+
+/**
+ * Prefill de endereço (campos de get_address_fields()) a partir das metas do usuário: metas planas end_* (gravadas pelo perfil "Meus dados") com
+ * prioridade, e o espelho do contato no CRM (_ethos_crm:address1_* e _ethos_crm:fut_address1_*) como fallback - inclusive o estado
+ * (_ethos_crm:fut_pl_estado), espelhado como JSON (ex.: {"Value":21}).
+ *
+ * O endereço da organização NÃO é usado: o endereço de cobrança exigido pela Getnet em eventos pagos é o do contato.
+ */
+function get_user_address_params ( int $user_id ): array {
+    if ( empty( $user_id ) ) {
+        return [];
+    }
+
+    $user_meta = get_user_meta( $user_id );
+
+    $crm_address_map = [
+        'end_logradouro'  => '_ethos_crm:fut_address1_logradouro',
+        'end_numero'      => '_ethos_crm:fut_address1_nro',
+        'end_complemento' => '_ethos_crm:address1_line2',
+        'end_bairro'      => '_ethos_crm:address1_line3',
+        'end_cidade'      => '_ethos_crm:address1_city',
+        'end_cep'         => '_ethos_crm:address1_postalcode'
+    ];
+
+    $params = [];
+
+    foreach ( $crm_address_map as $param_key => $meta_key ) {
+        if ( ! empty( $user_meta[$param_key][0] ) ) {
+            $value = $user_meta[$param_key][0];
+        } elseif ( '' !== trim( (string) ( $user_meta[$meta_key][0] ?? '' ) ) ) {
+            $value = $user_meta[$meta_key][0];
+        } else {
+            continue;
+        }
+
+        if ( 'end_cep' === $param_key ) {
+            $value = preg_replace( '/\D/', '', (string) $value );
+        }
+
+        if ( '' !== trim( (string) $value ) ) {
+            $params[$param_key] = (string) $value;
+        }
+    }
+
+    $estado = '';
+
+    if ( ! empty( $user_meta['end_estado'][0] ) ) {
+        $estado = (string) $user_meta['end_estado'][0];
+    } else {
+        $raw_estado = trim( (string) ( $user_meta['_ethos_crm:fut_pl_estado'][0] ?? '' ) );
+
+        if ( '' !== $raw_estado ) {
+            $decoded = json_decode( $raw_estado, true );
+            $option_value = null;
+
+            if ( is_array( $decoded ) && isset( $decoded['Value'] ) && is_numeric( $decoded['Value'] ) ) {
+                $option_value = (int) $decoded['Value'];
+            } elseif ( is_numeric( $raw_estado ) ) {
+                $option_value = (int) $raw_estado;
+            }
+
+            if ( null !== $option_value ) {
+                $estado = (string) ( \ethos\crm\BrazilianUF::toCode($option_value ) ?? '' );
+            }
+        }
+    }
+
+    if ( '' !== $estado ) {
+        $params['end_estado'] = $estado;
+    }
+
+    return $params;
 }
 
 /**

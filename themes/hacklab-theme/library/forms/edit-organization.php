@@ -20,6 +20,12 @@ function get_edit_contact_fields() {
         return true;
     };
 
+    /*
+     * Endereço do contato (pessoa): ponto de coleta no perfil ("Meus dados") - garante ao checkout dos eventos pagos o endereço de cobrança.
+     * Mesmo conjunto do formulário de inscrição em evento pago e do wizard de associação (empresa), com CEP autocomplete.
+     */
+    $fields = array_merge( $fields, get_address_fields() );
+
     return $fields;
 }
 

@@ -1,5 +1,5 @@
 import { applyMasks } from '../shared/masks'
-import { bindCepAutocomplete } from '../shared/address'
+import { bindCepAutocomplete, bindCityAutocomplete } from '../shared/address'
 
 const { baseUrl } = globalThis.hl_event_registration_data
 
@@ -19,6 +19,7 @@ async function restPost (endpointUrl, args) {
 document.addEventListener('DOMContentLoaded', () => {
     applyMasks()
     bindCepAutocomplete()
+    bindCityAutocomplete()
 
     document.querySelector('#cnpj')?.addEventListener('hacklabr:change', async (event) => {
         const cnpj = event.data
