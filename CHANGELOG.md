@@ -16,6 +16,12 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ## [Releases]
 
+## [v1.17.1] - 2026-12-10
+
+### Changed
+
+- Aviso de vigência encerrada no bloco "Meu saldo" (`my-balance`): passa a ser um aviso único com o nome do plano ("Sua associação no plano X está encerrada desde Y. Entre em contato para renovar.") e a linha "Seus créditos disponíveis no plano" deixa de aparecer quando a associação está encerrada — evita anunciar créditos disponíveis para uma associação encerrada; sem nome de plano na resposta da API, as duas frases omitem a menção ao plano
+
 ## [v1.17.0] - 2026-12-09
 
 ### Added

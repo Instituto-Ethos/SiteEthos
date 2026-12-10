@@ -56,7 +56,7 @@ function render_my_balance_callback ( $attributes ) {
         return '';
     }
 
-    $plano = $balance->plano->nome ?? '';
+    $plano = trim( $balance->plano->nome ?? '' );
     $total = (int) ( $balance->resumo->quantidadeTotalCreditos ?? 0 );
     $utilizados = $balance->utilizados ?? null;
     $total_utilizados = ( ! empty( $utilizados['disponivel'] ) ) ? (int) $utilizados['total'] : null;
@@ -77,11 +77,21 @@ function render_my_balance_callback ( $attributes ) {
 ?>
     <div class="my-balance">
         <div class="my-balance__summary">
-            <p><?php esc_html_e( 'Seus créditos disponíveis no plano', 'hacklabr' ); ?> <strong><?= esc_html( $plano ) ?></strong>.</p>
             <?php if ( '' !== $vigencia && $vigencia_encerrada ) : ?>
-                <p class="my-balance__vigencia my-balance__vigencia--expired"><?php printf( esc_html__( 'Sua associação está encerrada desde %s. Entre em contato para renovar.', 'hacklabr' ), '<strong>' . esc_html( $vigencia ) . '</strong>' ); ?></p>
-            <?php elseif ( '' !== $vigencia ) : ?>
-                <p class="my-balance__vigencia"><?php printf( esc_html__( 'Vigência da associação até %s', 'hacklabr' ), '<strong>' . esc_html( $vigencia ) . '</strong>' ); ?></p>
+                <?php if ( '' !== $plano ) : ?>
+                    <p class="my-balance__vigencia my-balance__vigencia--expired"><?php printf( esc_html__( 'Sua associação no plano %1$s está encerrada desde %2$s. Entre em contato para renovar.', 'hacklabr' ), '<strong>' . esc_html( $plano ) . '</strong>', '<strong>' . esc_html( $vigencia ) . '</strong>' ); ?></p>
+                <?php else : ?>
+                    <p class="my-balance__vigencia my-balance__vigencia--expired"><?php printf( esc_html__( 'Sua associação está encerrada desde %s. Entre em contato para renovar.', 'hacklabr' ), '<strong>' . esc_html( $vigencia ) . '</strong>' ); ?></p>
+                <?php endif; ?>
+            <?php else : ?>
+                <?php if ( '' !== $plano ) : ?>
+                    <p><?php esc_html_e( 'Seus créditos disponíveis no plano', 'hacklabr' ); ?> <strong><?= esc_html( $plano ) ?></strong>.</p>
+                <?php else : ?>
+                    <p><?php esc_html_e( 'Seus créditos disponíveis', 'hacklabr' ); ?>.</p>
+                <?php endif; ?>
+                <?php if ( '' !== $vigencia ) : ?>
+                    <p class="my-balance__vigencia"><?php printf( esc_html__( 'Vigência da associação até %s', 'hacklabr' ), '<strong>' . esc_html( $vigencia ) . '</strong>' ); ?></p>
+                <?php endif; ?>
             <?php endif; ?>
         </div>
 
