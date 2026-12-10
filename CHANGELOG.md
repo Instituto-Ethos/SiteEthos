@@ -11,11 +11,24 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 ### Changed
 
 ### Fixed
-- `get_registration_account_local()` Case 2 (conta por CNPJ em organizações locais): nunca resolvia — `get_posts` sem `post_type` consultava apenas posts comuns e comparava o CNPJ mascarado do formulário com a meta sem máscara da organização; agora consulta a CPT `organizacao` nos dois formatos (a conta passava a depender sempre do roundtrip ao CRM)
 
 ### Removed
 
 ## [Releases]
+
+## [v1.17.0] - 2026-12-09
+
+### Added
+
+- Endereço do contato no perfil "Meus dados" + prefill do evento pago (metas end_*, fallback espelho CRM; organização não é mais fonte de cobrança); sincronização WP > CRM em map_contact_attributes (só campos preenchidos) e atualização do contato no re-checkout (fecha o botão de pagamento que não renderizava, cenário E-07); autocomplete de municípios por UF (IBGE, datalist) com Estado antes de Cidade; atalho de login no formulário de inscrição com retorno ao evento.
+
+### Changed
+
+- Login_redirect/pmpro_login_redirect_url respeitam redirect_to interno; iframe Getnet fixado + body sem rolagem (e os itens do commit 4, se mantido).
+
+### Fixed
+
+- `get_registration_account_local()` Case 2 (conta por CNPJ em organizações locais): nunca resolvia — `get_posts` sem `post_type` consultava apenas posts comuns e comparava o CNPJ mascarado do formulário com a meta sem máscara da organização; agora consulta a CPT `organizacao` nos dois formatos (a conta passava a depender sempre do roundtrip ao CRM)
 
 ## [v1.16.0] - 2026-12-09
 
