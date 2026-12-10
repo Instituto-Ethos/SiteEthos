@@ -972,9 +972,11 @@ function create_registration (int $post_id, array $params) {
          * participante, sem vínculo no payload. Enviar apenas para
          * associadas com parceria vigente: sem parceria, o disparo cairia
          * no erro E2 do CRM como job assíncrono falho (sem bloqueio).
+         * Logadas e deslogadas identificadas pelo formulário ($params) —
+         * simetria de consumo, decisão 09/12.
          */
         $gratuita_context = function_exists('hacklabr\get_event_gratuita_context')
-            ? \hacklabr\get_event_gratuita_context($post_id)
+            ? \hacklabr\get_event_gratuita_context($post_id, $params)
             : null;
 
         if (null !== $gratuita_context) {
@@ -1390,19 +1392,91 @@ function get_registration_account_local (array $params): string|null {
          */
         if (($org = get_organization_by_user()) && ($account_id = get_post_meta($org->ID, '_ethos_crm_account_id', true))) {
             return $account_id;
-        } else {
-            return null;
         }
+
+        /*
+         * Deslogada (ou sem organização): a conta pode ser identificada pelo
+         * CPF do formulário — usuária WP espelhada → organização dela, ou
+         * contato no CRM (conta pai). Garante fut_lk_empresa para inscrições
+         * identificadas sem CNPJ declarado: é ela que o DEV-0007 usa para
+         * resolver a parceria das transações gratuitas/consumo (simetria de
+         * consumo para deslogadas, decisão 09/12).
+         */
+        $account_id = get_registration_account_by_form_cpf($params);
+
+        if (!empty($account_id)) {
+            return $account_id;
+        }
+
+        return null;
     }
 
     // Case 2. Retrieve UUID from other WordPress organizations
+    /*
+     * A meta cnpj da organização guarda o CNPJ sem máscara (padrão do CRM),
+     * mas o formulário envia mascarado — comparar os dois formatos. O
+     * post_type explícito é necessário: get_posts sem post_type consulta
+     * apenas 'post' e nunca encontrava a organização (caía sempre no CRM).
+     */
+    $cnpj_digits = preg_replace('/\D/', '', (string) $params['cnpj']);
     $posts = get_posts([
+        'post_type' => 'organizacao',
         'meta_query' => [
-            [ 'key' => 'cnpj', 'value' => $params['cnpj'] ],
+            'relation' => 'OR',
+            [ 'key' => 'cnpj', 'value' => $cnpj_digits ],
         ],
     ]);
+    if (function_exists('hacklabr\format_cnpj')) {
+        $posts_masked = get_posts([
+            'post_type' => 'organizacao',
+            'meta_query' => [
+                [ 'key' => 'cnpj', 'value' => \hacklabr\format_cnpj($cnpj_digits) ],
+            ],
+        ]);
+        $posts = !empty($posts) ? $posts : $posts_masked;
+    }
     if (!empty($posts) && ($account_id = get_post_meta($posts[0]->ID, '_ethos_crm_account_id', true))) {
         return $account_id;
+    }
+
+    return null;
+}
+
+function get_registration_account_by_form_cpf (array $params): string|null {
+    $cpf = preg_replace('/\D/', '', (string) ($params['cpf'] ?? ''));
+
+    if (strlen($cpf) !== 11) {
+        return null;
+    }
+
+    // 1. Usuária WP espelhada pelo CPF → organização dela
+    $users = get_users([
+        'meta_query' => [
+            [ 'key' => 'cpf', 'value' => $cpf ],
+            [ 'key' => '_ethos_crm_contact_id', 'compare' => 'EXISTS' ],
+        ],
+    ]);
+
+    if (!empty($users) && ($org = get_organization_by_user($users[0]->ID))) {
+        $account_id = get_post_meta($org->ID, '_ethos_crm_account_id', true);
+
+        if (!empty($account_id)) {
+            return $account_id;
+        }
+    }
+
+    // 2. Contato no CRM (sem usuária WP espelhada) → conta pai
+    if (function_exists('hacklabr\get_crm_entities') && function_exists('hacklabr\format_cpf')) {
+        $contacts = \hacklabr\get_crm_entities('contact', [
+            'filters' => [ 'fut_st_cpf' => \hacklabr\format_cpf($cpf) ],
+            'per_page' => 1,
+        ]);
+
+        $account_id = $contacts->Entities[0]->Attributes['parentcustomerid']?->Id ?? null;
+
+        if (!empty($account_id)) {
+            return (string) $account_id;
+        }
     }
 
     return null;

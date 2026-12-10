@@ -352,12 +352,13 @@ function validate_event_registration_form (string $form_id, array $form, array $
 
         /*
          * Gate de vigência do novo modelo (RQ-0004 estendido): evento que exige crédito (pago com faixa) ou associação (exclusivo de
-         * associados) + parceria com vigência encerrada → bloqueio, com bypass do cache de saldo. Sem saldo na faixa a inscrição segue
+         * associados) + parceria com vigência encerrada → bloqueio, com bypass do cache de saldo. Vale para logadas (organização do
+         * usuário) e deslogadas (CNPJ/CPF do formulário — get_form_association_context). Sem saldo na faixa a inscrição segue
          * para o checkout (Fase 2, com desconto do plano quando houver);
-         * com saldo, nasce coberta por crédito (Pago/CREDITO, sem checkout). Sem dados do novo modelo (visitante, membro legado,
-         * evento sem exigência) → segue o fluxo atual. A mesma checagem roda proativamente na renderização (wrap_event_registration_form).
+         * com saldo, nasce coberta por crédito (Pago/CREDITO, sem checkout). Sem dados do novo modelo (visitante,
+         * membro legado, evento sem exigência) → segue o fluxo atual. A mesma checagem roda proativamente na renderização (wrap_event_registration_form, para logadas).
          */
-        $saldo_mensagem = check_event_membership_availability( $post_id, true );
+        $saldo_mensagem = check_event_membership_availability( $post_id, true, $params );
 
         if ( null !== $saldo_mensagem ) {
             global $hl_event_registration;
@@ -375,15 +376,47 @@ function validate_event_registration_form (string $form_id, array $form, array $
 add_action('hacklabr\\form_action', 'hacklabr\\validate_event_registration_form', 10, 3);
 
 /**
+ * Contexto de associação a partir de um saldo já consultado — shape comum
+ * do resolver da usuária logada (get_user_association_context) e do
+ * resolver por formulário (get_form_association_context).
+ *
+ * Sem parceria (empresa não-associada) ou WP_Error → null (fail-open).
+ */
+function build_association_context_from_saldo ( $saldo, ?int $user_id, ?int $organization_id, string $cnpj ): ?array {
+    if ( is_wp_error( $saldo ) ) {
+        return null;
+    }
+
+    $parceria = $saldo->parceria ?? null;
+
+    $tem_parceria = ! empty( $parceria )
+        && ( ! empty( $parceria->id ) || ! empty( $parceria->dataFim ) || ! empty( $parceria->dataInicio ) );
+
+    if ( ! $tem_parceria ) {
+        return null;
+    }
+
+    return [
+        'user_id'         => $user_id,
+        'organization_id' => $organization_id,
+        'cnpj'            => $cnpj,
+        'saldo'           => $saldo,
+        'parceria_id'     => \hacklabr\normalizar_guid( $parceria->id ?? '' ),
+        'vigente'         => \hacklabr\parceria_esta_vigente( $saldo ),
+        'tem_saldos'      => ! empty( $saldo->saldos ),
+    ];
+}
+
+/**
  * Contexto de associação do novo modelo para o usuário corrente (usuário logado → organização → CNPJ → saldo/parceria do CRM),
  * independente do evento. Alimenta o gate de vigência da inscrição (check_event_membership_availability), o contexto de créditos
  * (get_event_balance_context) e o gratuito (get_event_gratuita_context).
  *
  * Retorna não-null quando a usuária logada pertence a uma organização com CNPJ e parceria no CRM: ['user_id', 'organization_id', 'cnpj',
- * 'saldo', 'parceria_id', 'vigente', 'tem_saldos']. Visitante, usuária sem organização/CNPJ, sem parceria (membro legado) ou API fora do ar → null (fail-open - fluxo atual).
+ * 'saldo', 'parceria_id', 'vigente', 'tem_saldos']. Visitante, usuária sem organização/CNPJ, sem parceria (membro legado) ou API fora do ar → null (fail-open — a inscrição segue como público geral).
  *
  * A vigência é avaliada pela PARCERIA (dataFim), sem exigir saldos: uma parceria vencida responde mesmo que a API devolva os saldos zerados ou
- * vazios (o saldo zera ao fim da vigência - não pode ser pré-requisito para detectar o encerramento).
+ * vazios (o saldo zera ao fim da vigência — não pode ser pré-requisito para detectar o encerramento).
  *
  * $fresh=true consulta com bypass do transient (~60s): usado no submit do formulário; a renderização proativa usa o cache normal.
  * Resolve uma vez por request (cache estático por usuário + modo).
@@ -405,9 +438,7 @@ function get_user_association_context ( bool $fresh = false ): ?array {
 
     $context = null;
 
-    if ( function_exists( 'hacklabr\consultar_saldo' )
-        && function_exists( 'hacklabr\parceria_esta_vigente' ) ) {
-
+    if ( function_exists( 'hacklabr\consultar_saldo' ) ) {
         $organization = get_organization_by_user( $user_id );
 
         if ( ! empty( $organization ) ) {
@@ -416,24 +447,102 @@ function get_user_association_context ( bool $fresh = false ): ?array {
             if ( ! empty( $cnpj ) ) {
                 $saldo = \hacklabr\consultar_saldo( $cnpj, $fresh );
 
-                $parceria = is_wp_error( $saldo ) ? null : ( $saldo->parceria ?? null );
+                $context = build_association_context_from_saldo( $saldo, (int) $user_id, (int) $organization->ID, (string) $cnpj );
+            }
+        }
+    }
 
-                if ( ! is_wp_error( $saldo )
-                    && ! empty( $parceria )
-                    && ( ! empty( $parceria->id ) || ! empty( $parceria->dataFim ) || ! empty( $parceria->dataInicio ) ) ) {
+    $resolved[ $cache_key ] = $context;
 
-                    $context = [
-                        'user_id'         => (int) $user_id,
-                        'organization_id' => (int) $organization->ID,
-                        'cnpj'            => $cnpj,
-                        'saldo'           => $saldo,
-                        'parceria_id'     => \hacklabr\normalizar_guid( $parceria->id ?? '' ),
-                        'vigente'         => \hacklabr\parceria_esta_vigente( $saldo ),
-                        'tem_saldos'      => ! empty( $saldo->saldos )
-                    ];
+    return $context;
+}
+
+/**
+ * Contexto de associação resolvido a partir dos dados do FORMULÁRIO — pessoa deslogada (ou sem organização), para o gate de vigência.
+ *
+ * Camadas (a primeira que resolve a parceria vence; fail-open quando nada resolve — público geral segue o fluxo):
+ *
+ * 1. CNPJ declarado no formulário (14 dígitos): consulta o saldo direto no CRM, sem depender de espelho local — mesma fonte que a
+ *    resolução da conta (fut_lk_empresa) já usa na criação da participante;
+ * 2. CPF do formulário → usuária WP espelhada (meta cpf, mesma mecânica do get_registration_contact_local): organização da usuária → CNPJ;
+ * 3. CPF do formulário → contato no CRM (fut_st_cpf, sem usuária WP) → conta pai (parentcustomerid) → organização local da conta → CNPJ.
+ *    Mesma query de contato do get_registration_contact — o cache compartilhado evita roundtrip duplicado na criação.
+ *
+ * IMPORTANTE: o contexto do formulário SÓ bloqueia (vigência encerrada) — nunca libera crédito ou desconto. A cobertura por crédito segue
+ * exigindo usuária logada com organização (get_event_balance_context) e o desconto do plano segue resolvido pela usuária logada
+ * (get_association_discount_rate). CNPJ/CPF do formulário são autodeclarados — fonte de bloqueio, nunca de benefício.
+ *
+ * Resolve uma vez por request (cache estático por fingerprint dos params + modo).
+ */
+function get_form_association_context ( array $params, bool $fresh = false ): ?array {
+    static $resolved = [];
+
+    $cnpj = preg_replace( '/\D/', '', (string) ( $params['cnpj'] ?? '' ) );
+    $cpf  = preg_replace( '/\D/', '', (string) ( $params['cpf'] ?? '' ) );
+
+    if ( '' === $cnpj && '' === $cpf ) {
+        return null;
+    }
+
+    $cache_key = sha1( $cnpj . '|' . $cpf ) . ':' . ( $fresh ? 'fresh' : 'cached' );
+
+    if ( isset( $resolved[ $cache_key ] ) ) {
+        return $resolved[ $cache_key ];
+    }
+
+    $context = null;
+    $cnpj_parceria = '';
+
+    if ( '' !== $cnpj && 14 === strlen( $cnpj ) ) {
+        // Camada 1: CNPJ declarado no formulário.
+        $cnpj_parceria = $cnpj;
+    } elseif ( '' !== $cpf && 11 === strlen( $cpf ) ) {
+        // Camada 2: CPF → usuária WP espelhada → organização dela.
+        $users = get_users( [
+            'meta_query' => [
+                [ 'key' => 'cpf', 'value' => $cpf ],
+                [ 'key' => '_ethos_crm_contact_id', 'compare' => 'EXISTS' ],
+            ],
+        ] );
+
+        if ( ! empty( $users ) ) {
+            $organization = get_organization_by_user( $users[0]->ID );
+
+            if ( ! empty( $organization ) ) {
+                $cnpj_parceria = (string) get_post_meta( $organization->ID, 'cnpj', true );
+            }
+        }
+
+        // Camada 3: CPF → contato no CRM → conta pai → organização local.
+        if ( '' === $cnpj_parceria
+            && function_exists( 'hacklabr\get_crm_entities' )
+            && function_exists( 'hacklabr\format_cpf' ) ) {
+
+            $contacts = \hacklabr\get_crm_entities( 'contact', [
+                'filters'  => [ 'fut_st_cpf' => \hacklabr\format_cpf( $cpf ) ],
+                'per_page' => 1,
+            ] );
+
+            $contact = $contacts->Entities[0] ?? null;
+            $account_id = $contact->Attributes['parentcustomerid']?->Id ?? null;
+
+            if ( ! empty( $account_id ) ) {
+                $organizations = get_posts( [
+                    'post_type'  => 'organizacao',
+                    'meta_query' => [ [ 'key' => '_ethos_crm_account_id', 'value' => $account_id ] ],
+                ] );
+
+                if ( ! empty( $organizations ) ) {
+                    $cnpj_parceria = (string) get_post_meta( $organizations[0]->ID, 'cnpj', true );
                 }
             }
         }
+    }
+
+    if ( '' !== $cnpj_parceria && function_exists( 'hacklabr\consultar_saldo' ) ) {
+        $saldo = \hacklabr\consultar_saldo( $cnpj_parceria, $fresh );
+
+        $context = build_association_context_from_saldo( $saldo, null, null, $cnpj_parceria );
     }
 
     $resolved[ $cache_key ] = $context;
@@ -469,22 +578,25 @@ function get_event_balance_context ( int $post_id ): ?array {
 
     $context = null;
 
-    if ( is_paid_event( $post_id )
-        && function_exists( 'hacklabr\obter_faixa_do_projeto' ) ) {
+    if ( is_paid_event( $post_id ) ) {
+        /*
+         * Cobertura por crédito somente em projeto que declara "consumir
+         * créditos" (i4d_consumircreditos) com faixa: o DEV-0007 debita 1
+         * crédito na cobertura — atividade fora do universo (consumir=não)
+         * segue para o checkout, mesmo tendo faixa.
+         */
+        $credito = get_event_project_credit_data( $post_id );
 
-        $association = get_user_association_context( true );
+        if ( ! empty( $credito['consome'] ) && ! empty( $credito['faixa'] ) ) {
+            $association = get_user_association_context( true );
 
-        if ( null !== $association && $association['tem_saldos'] ) {
-            $projeto_guid = get_post_meta( $post_id, 'entity_fut_projeto', true );
-            $faixa = $projeto_guid ? \hacklabr\obter_faixa_do_projeto( $projeto_guid ) : null;
-
-            if ( ! empty( $faixa ) ) {
+            if ( null !== $association && $association['tem_saldos'] ) {
                 $context = [
                     'user_id'         => $association['user_id'],
                     'organization_id' => $association['organization_id'],
                     'saldo'           => $association['saldo'],
-                    'faixa'           => $faixa,
-                    'saldo_na_faixa'  => \hacklabr\tem_saldo_na_faixa( $association['saldo'], $faixa ),
+                    'faixa'           => $credito['faixa'],
+                    'saldo_na_faixa'  => \hacklabr\tem_saldo_na_faixa( $association['saldo'], $credito['faixa'] ),
                     'parceria_id'     => $association['parceria_id'],
                 ];
             }
@@ -510,22 +622,36 @@ function get_event_balance_context ( int $post_id ): ?array {
  * não é enviado: o disparo sem parceria cairia no erro E2 do CRM como job
  * assíncrono falho (sem bloqueio) — ruído desnecessário.
  *
- * Retorna não-null quando o usuário logado pertence a uma organização com
- * CNPJ e parceria vigente no CRM (saldos zerados não impedem - a gratuita
- * não consome crédito); null nos demais casos (visitante, membro legado,
- * API fora do ar, parceria vencida). Resolve UMA vez por request (cache
- * estático, via get_user_association_context).
+ * Retorna não-null quando a usuária LOGADA pertence a uma organização com
+ * CNPJ e parceria vigente no CRM, OU quando a DESLOGADA é identificada pelo
+ * formulário ($params: CNPJ declarado ou CPF → usuária espelhada/contato —
+ * get_form_association_context; simetria de consumo, decisão 09/12: quem
+ * o site identifica dispara a mesma transação, sem login). Saldos zerados
+ * não impedem - a gratuita não consome crédito (coef definido pelo DEV-0007);
+ * null nos demais casos (visitante, membro legado, API fora do ar, parceria
+ * vencida). Resolve UMA vez por request (cache estático por evento + params).
  */
-function get_event_gratuita_context ( int $post_id ): ?array {
+function get_event_gratuita_context ( int $post_id, array $params = [] ): ?array {
     static $resolved = [];
 
-    if ( isset( $resolved[ $post_id ] ) ) {
-        return $resolved[ $post_id ];
+    $cache_key = $post_id . ':' . sha1( serialize( $params ) );
+
+    if ( isset( $resolved[ $cache_key ] ) ) {
+        return $resolved[ $cache_key ];
     }
 
     $context = null;
 
     $association = get_user_association_context( true );
+
+    if ( null === $association ) {
+        /*
+         * Deslogada (ou sem organização): identificada pelo formulário
+         * (CNPJ/CPF — get_form_association_context) dispara a mesma
+         * transação da logada (simetria de consumo, decisão 09/12).
+         */
+        $association = get_form_association_context( $params, true );
+    }
 
     if ( null !== $association && $association['vigente'] ) {
         $context = [
@@ -536,31 +662,101 @@ function get_event_gratuita_context ( int $post_id ): ?array {
         ];
     }
 
-    $resolved[ $post_id ] = $context;
+    $resolved[ $cache_key ] = $context;
 
     return $context;
 }
 
 /**
- * Evento que exige crédito ou associação (escopo do gate de vigência):
- * evento pago classificado por faixa (créditos do novo modelo) OU
+ * Dados de crédito do projeto do evento (faixa + "consumir créditos") —
+ * i4d_faixa (classificação A/B/C) e i4d_consumircreditos (switch do
+ * universo de créditos: cobertura, exigência de saldo e transações) do
+ * CRM, em uma consulta. Cache longo (filtro do plugin) + cache estático
+ * por request.
+ */
+function get_event_project_credit_data ( int $post_id ): ?array {
+    static $resolved = [];
+
+    if ( isset( $resolved[ $post_id ] ) ) {
+        return $resolved[ $post_id ];
+    }
+
+    $credito = null;
+
+    if ( function_exists( 'hacklabr\obter_credito_do_projeto' ) ) {
+        $projeto_guid = get_post_meta( $post_id, 'entity_fut_projeto', true );
+
+        if ( ! empty( $projeto_guid ) ) {
+            $credito = \hacklabr\obter_credito_do_projeto( $projeto_guid );
+        }
+    }
+
+    $resolved[ $post_id ] = $credito;
+
+    return $credito;
+}
+
+/**
+ * Faixa (A/B/C) do projeto do evento — classificação usada para
+ * consultar o saldo. Wrapper de get_event_project_credit_data().
+ */
+function get_event_project_faixa ( int $post_id ): ?string {
+    $credito = get_event_project_credit_data( $post_id );
+
+    return $credito['faixa'] ?? null;
+}
+
+/**
+ * Evento que exige crédito ou associação (escopo do gate): evento cujo
+ * projeto declara "consumir créditos" (i4d_consumircreditos — pago OU
+ * gratuito, decisão do Ethos 09/12) com faixa de classificação, OU
  * exclusivo para associados (i4d_apenas_para_associados). Os demais
- * (gratuito aberto, pago sem faixa) seguem o fluxo normal — o fim da
- * vigência não restringe o público geral.
+ * (consumir=não, sem faixa) seguem o fluxo normal — não restringem o
+ * público geral.
  */
 function event_requires_association_or_credits ( int $post_id ): bool {
     if ( is_associates_event( $post_id ) ) {
         return true;
     }
 
-    if ( is_paid_event( $post_id ) && function_exists( 'hacklabr\obter_faixa_do_projeto' ) ) {
-        $projeto_guid = get_post_meta( $post_id, 'entity_fut_projeto', true );
-        $faixa = $projeto_guid ? \hacklabr\obter_faixa_do_projeto( $projeto_guid ) : null;
+    $credito = get_event_project_credit_data( $post_id );
 
-        return ! empty( $faixa );
+    return ! empty( $credito['consome'] ) && ! empty( $credito['faixa'] );
+}
+
+/**
+ * Exclusividade proativa (decisão do Ethos 09/12): em evento exclusivo
+ * para associadas, quem NÃO é vinculada a uma empresa associada nem vê o
+ * formulário — deslogada (não identificável) ou logada sem organização/
+ * conta vinculada. A inscrição via acesso direto ao link segue barrada
+ * no submit pela exclusividade do fluxo de criação (crm.php) e pelos
+ * gates de vigência/saldo.
+ *
+ * Vinculada = logada com organização (legada ou novo modelo) ou conta
+ * CRM no perfil: a vencida vê o próprio bloqueio de vigência (mensagem
+ * específica), não o de exclusividade.
+ */
+function check_event_exclusivity_availability ( int $post_id ): ?string {
+    if ( ! is_associates_event( $post_id ) ) {
+        return null;
     }
 
-    return false;
+    $user_id = get_current_user_id();
+
+    if ( empty( $user_id ) ) {
+        return __( 'This event is exclusive for associates.', 'hacklabr' );
+    }
+
+    $organization = get_organization_by_user( $user_id );
+    $account_id = $organization
+        ? get_post_meta( $organization->ID, '_ethos_crm_account_id', true )
+        : get_user_meta( $user_id, '_ethos_crm_account_id', true );
+
+    if ( empty( $organization ) && empty( $account_id ) ) {
+        return __( 'This event is exclusive for associates.', 'hacklabr' );
+    }
+
+    return null;
 }
 
 /**
@@ -569,10 +765,20 @@ function event_requires_association_or_credits ( int $post_id ): bool {
  * crédito (pago com faixa) ou associação (exclusivo de associados).
  *
  * Bloqueia a associada do novo modelo com vigência encerrada da
- * parceria. Sem saldo na faixa a inscrição NÃO é bloqueada (Fase 2: o
- * checkout segue, com desconto do plano quando houver); com saldo, a
+ * parceria. Em evento GRATUITO que consome crédito (projeto com faixa),
+ * bloqueia também a associada vigente SEM saldo na faixa — sem
+ * checkout de fallback, a inscrição não pode seguir (decisão do Ethos
+ * 09/12). Eventos PAGOS com faixa seguem para o checkout sem saldo
+ * (Fase 2: com desconto do plano quando houver); com saldo, a
  * inscrição nasce coberta por crédito (Pago/CREDITO, sem checkout —
  * events/crm.php).
+ *
+ * Pessoas DESLOGADAS também são barradas no submit ($params do
+ * formulário): o gate resolve a parceria pelo CNPJ declarado no form
+ * ou pelo CPF → usuária WP espelhada / contato no CRM
+ * (get_form_association_context) — só para bloquear, nunca para
+ * liberar crédito/desconto. O render proativo não as identifica
+ * (fail-open até o submit).
  *
  * Roda no submit (com bypass do cache de saldo — $fresh=true) e
  * proativamente na renderização do formulário (cache curto —
@@ -585,18 +791,44 @@ function event_requires_association_or_credits ( int $post_id ): bool {
  * demais regras de inscrição (vagas, datas, exclusividade para
  * associados) seguem valendo pelo fluxo normal.
  */
-function check_event_membership_availability ( int $post_id, bool $fresh = false ): ?string {
+function check_event_membership_availability ( int $post_id, bool $fresh = false, array $params = [] ): ?string {
     if ( ! event_requires_association_or_credits( $post_id ) ) {
         return null;
     }
 
     $association = get_user_association_context( $fresh );
 
-    if ( null === $association || $association['vigente'] ) {
+    if ( null === $association ) {
+        $association = get_form_association_context( $params, $fresh );
+    }
+
+    if ( null === $association ) {
         return null;
     }
 
-    return __( 'A vigência da sua associação está encerrada. Entre em contato com o Ethos para renovar antes de se inscrever.', 'hacklabr' );
+    if ( ! $association['vigente'] ) {
+        return __( 'A vigência da sua associação está encerrada. Entre em contato com o Ethos para renovar antes de se inscrever.', 'hacklabr' );
+    }
+
+    /*
+     * Gratuito que consome crédito (faixa): sem saldo na faixa a inscrição é bloqueada — não há checkout de fallback. A associada
+     * com parceria vigente e créditos esgotados vê a orientação de conversão de faixa superior (mensagem original do RQ-0004,
+     * decisão do Ethos 09/12). Eventos PAGOS com faixa seguem para o checkout sem saldo (Fase 2 — desconto do plano quando houver).
+     */
+    $faixa = get_event_project_faixa( $post_id );
+
+    if ( ! is_paid_event( $post_id )
+        && ! empty( $faixa )
+        && function_exists( 'hacklabr\tem_saldo_na_faixa' )
+        && ! \hacklabr\tem_saldo_na_faixa( $association['saldo'], $faixa ) ) {
+
+        return sprintf(
+            __( 'Saldo insuficiente: sua associação não tem créditos disponíveis na Faixa %s. Verifique com o atendimento do Ethos a conversão de créditos de faixa superior.', 'hacklabr' ),
+            esc_html( $faixa )
+        );
+    }
+
+    return null;
 }
 
 function form_spinner() {
@@ -721,8 +953,23 @@ function wrap_event_registration_form (string $form_html, array $form) {
         }
 
         /*
-         * Gate de vigência proativo (RQ-0004 estendido): associada do novo
-         * modelo com vigência encerrada NÃO vê o formulário em evento que
+         * Exclusividade proativa (decisão do Ethos 09/12): em evento
+         * exclusivo de associadas, quem não é vinculada a uma empresa
+         * associada NEM VÊ o formulário — deslogada ou logada sem
+         * organização/conta. A inscrição via acesso direto ao link segue
+         * barrada no submit (exclusividade da criação + gates de
+         * vigência/saldo). Vinculadas seguem para os gates abaixo.
+         */
+        $exclusivity_gate = check_event_exclusivity_availability($post_id);
+
+        if (null !== $exclusivity_gate) {
+            return $heading . sprintf($message_template, 'error', $exclusivity_gate);
+        }
+
+        /*
+         * Gate de vigência/saldo proativo (RQ-0004 estendido): associada do
+         * novo modelo com vigência encerrada (ou sem saldo na faixa de
+         * gratuito que consome crédito) NÃO vê o formulário em evento que
          * exige crédito ou associação — o aviso aparece no lugar, com a
          * mesma mensagem do submit. Ordem espelhada no submit: depois do
          * resumo de inscrita (quem já está inscrita vê o próprio estado),

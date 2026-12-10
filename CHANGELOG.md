@@ -11,6 +11,7 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 ### Changed
 
 ### Fixed
+- `get_registration_account_local()` Case 2 (conta por CNPJ em organizações locais): nunca resolvia — `get_posts` sem `post_type` consultava apenas posts comuns e comparava o CNPJ mascarado do formulário com a meta sem máscara da organização; agora consulta a CPT `organizacao` nos dois formatos (a conta passava a depender sempre do roundtrip ao CRM)
 
 ### Removed
 
@@ -19,10 +20,15 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 ## [v1.16.0] - 2026-12-09
 
 ### Added
-- Gate de vigência estendido (RQ-0004): eventos que exigem crédito (pagos com faixa) ou associação (exclusivos de associados) bloqueiam proativamente a associada do novo modelo com vigência encerrada — o formulário não renderiza e o aviso aparece no lugar (render e submit); resolve o gap de parceria vencida com saldos vazios (a vigência é avaliada pela parceria, não pelos saldos)
+- Gate de vigência estendido (RQ-0004): eventos que exigem crédito (com faixa, pagos **ou gratuitos**) ou associação (exclusivos de associados) bloqueiam proativamente a associada do novo modelo com vigência encerrada — o formulário não renderiza e o aviso aparece no lugar (render e submit); resolve o gap de parceria vencida com saldos vazios (a vigência é avaliada pela parceria, não pelos saldos)
+- Bloqueio por saldo em **gratuitos que consomem crédito** (projeto com faixa): associada vigente sem saldo na faixa não vê o formulário (e o submit bloqueia) com a mensagem "Saldo insuficiente: ... Faixa X" - sem fallback de checkout (decisão do Ethos 09/12). Pagos com faixa seguem para o checkout sem saldo (Fase 2)
+- **Exclusividade proativa** em eventos exclusivos de associadas: deslogadas e logadas sem vínculo com empresa associada **não veem o formulário** (mensagem de exclusividade no lugar); o submit com acesso direto ao link mantém o bloqueio
+- Gate de vigência para pessoas **deslogadas** no submit: a inscrição é bloqueada quando o formulário identifica a empresa com vigência encerrada — CNPJ declarado no form, ou CPF → usuária WP espelhada → organização, ou CPF → contato no CRM (`parentcustomerid`) → organização local. Dados do formulário só bloqueiam - nunca liberam crédito ou desconto (cobertura por crédito segue exigindo login com organização)
+- **Simetria de consumo para deslogadas identificadas** (gratuitos consumir=Sim): quem o site identifica pelo formulário (CNPJ/CPF) dispara a mesma transação da logada - `qtd_adquirida=1` no ramo gratuito (`get_event_gratuita_context` com `$params`) e `fut_lk_empresa` no payload (`get_registration_account_local` com fallback por CPF → usuária espelhada → organização / contato CRM → conta pai), fechando o bypass de consumo via logout se o coeficiente da gratuita virar 1 (pendência I4D)
 - Aviso de vigência encerrada no bloco "Meu saldo" da área da associada (`my-balance`): quando a `dataFim` da parceria passou, a linha de vigência é substituída por "Sua associação está encerrada desde ..."; o bloco passa a renderizar mesmo sem saldos quando há parceria
 
 ### Changed
+- O universo de créditos passou a ser governado pelo switch **"consumir créditos"** do projeto no CRM (`i4d_consumircreditos` — "consumir faixa" no cadastro): ter faixa **não basta** — o gate de vigência/saldo e a cobertura por crédito em pagos exigem `consumir=Sim` (com faixa de classificação para a consulta de saldo); eventos `consumir=Não` (mesmo com faixa) e sem faixa seguem o fluxo normal. Nova `obter_credito_do_projeto()` no plugin **Dynamics** (uma consulta, faixa + switch, cache longo) — **deploy do plugin junto com o tema** (sem ela o tema degrada com fail-open: gate silenciado)
 - Login de associada do novo modelo com vigência encerrada: deixou de ser bloqueado no `wp_authenticate_user` (a associada entra e vê o aviso no bloco de saldo; o bloqueio efetivo passa a ser o gate da inscrição em eventos)
 - Contexto de associação do novo modelo unificado em `get_user_association_context()` (user → org → CNPJ → saldo/parceria do CRM, com cache estático por request), agora compartilhado pelo gate de vigência, pelo contexto de créditos (`get_event_balance_context`) e pelo gratuito (`get_event_gratuita_context`)
 
