@@ -1,0 +1,10 @@
+#digital-checkout-iframe {
+    position: fixed !important;
+    z-index: 9;
+}
+
+body {
+    &:has(#digital-checkout-iframe) {
+        overflow: hidden;
+    }
+}
