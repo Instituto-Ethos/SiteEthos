@@ -1026,36 +1026,49 @@ function wrap_event_registration_form (string $form_html, array $form) {
     }
 
     /*
-     * Fase 2 (desconto da associação em eventos pagos): aviso ao usuário
-     * do novo modelo com parceria vigente SEM saldo na faixa — a inscrição
-     * segue para o checkout com o desconto do plano aplicado no preço.
+     * Aviso de créditos esgotados (Fase 2, revisado 10/12): em evento pago que consome crédito, associada vigente sem saldo na faixa vê o aviso
+     * explícito - a inscrição seguirá para o pagamento (com o desconto do plano quando houver). Dados com cache curto (~60s, transient - sem
+     * chamada de API por page view; o submit decide com saldo fresh).
      * Apenas no caminho do formulário normal: os estados 'hide' e
      * 'checkout' retornam antes deste ponto. Fail-silent: qualquer dado
      * faltando → sem aviso.
      */
     $notice = '';
 
-    if (is_paid_event($post_id) && function_exists('hacklabr\get_association_discount_rate')) {
+    if ( is_paid_event( $post_id ) ) {
         $user_id = get_current_user_id();
 
         if (!empty($user_id)) {
-            $balance_context = get_event_balance_context($post_id);
+            $credito = get_event_project_credit_data( $post_id );
 
-            if (null !== $balance_context
-                && empty($balance_context['saldo_na_faixa'])
-                && !empty($balance_context['saldo']->plano->nome)) {
+            if ( ! empty( $credito['consome'] ) && ! empty( $credito['faixa'] ) ) {
+                $association = get_user_association_context();
 
-                $discount_rate = \hacklabr\get_association_discount_rate($user_id);
+                if ( null !== $association
+                    && $association['vigente']
+                    && function_exists( 'hacklabr\tem_saldo_na_faixa' )
+                    && !\hacklabr\tem_saldo_na_faixa( $association['saldo'], $credito['faixa'] ) ) {
 
-                if ($discount_rate > 0.0) {
-                    $notice = sprintf($message_template, 'notice', sprintf(
-                        __(
-                            'Sua associação (plano %s) tem %s%% de desconto nesta inscrição.',
-                            'hacklabr'
-                        ),
-                        esc_html($balance_context['saldo']->plano->nome),
-                        esc_html(number_format_i18n($discount_rate * 100))
-                    ));
+                    $discount_rate = function_exists( 'hacklabr\get_association_discount_rate' )
+                        ? \hacklabr\get_association_discount_rate( $user_id )
+                        : 0.0;
+
+                    if ( $discount_rate > 0.0 && ! empty( $association['saldo']->plano->nome ) ) {
+                        $notice = sprintf( $message_template, 'notice', sprintf(
+                            __(
+                                'Seus créditos da Faixa %s acabaram: a inscrição seguirá para o pagamento. Sua associação (plano %s) tem %s%% de desconto nesta inscrição.',
+                                'hacklabr'
+                            ),
+                            esc_html( $credito['faixa'] ),
+                            esc_html( $association['saldo']->plano->nome ),
+                            esc_html( number_format_i18n( $discount_rate * 100 ) )
+                        ));
+                    } else {
+                        $notice = sprintf($message_template, 'notice', sprintf(
+                            __( 'Seus créditos da Faixa %s acabaram: a inscrição seguirá para o pagamento.', 'hacklabr' ),
+                            esc_html( $credito['faixa'] )
+                        ));
+                    }
                 }
             }
         }
