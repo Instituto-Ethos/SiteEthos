@@ -1061,7 +1061,24 @@ function wrap_event_registration_form (string $form_html, array $form) {
         }
     }
 
-    $form_html = $heading . $message . $notice . $form_html;
+    /*
+     * Visitante com login: atalho para autenticar e voltar ao evento - logado, os campos do formulário vêm preenchidos (metas do usuário e
+     * espelho do contato no CRM, inclusive endereço).
+     */
+    $login_hint = '';
+
+    if (!is_user_logged_in()) {
+        $login_url = add_query_arg('redirect_to', rawurlencode(get_permalink($post_id)), get_login_page_url());
+
+        $login_hint = sprintf(
+            "<p class=\"form__login-hint\">%s <a class=\"button button--outline\" href=\"%s\">%s</a></p>\n",
+            esc_html__('Possui login?', 'hacklabr'),
+            esc_url($login_url),
+            esc_html__('Acesse aqui', 'hacklabr')
+        );
+    }
+
+    $form_html = $heading . $login_hint . $message . $notice . $form_html;
 
     $search = 'enctype="multipart/form-data"';
     $form_html = str_replace($search, $search . ' x-data="{ formLoading: false }" @submit="formLoading = true"', $form_html);

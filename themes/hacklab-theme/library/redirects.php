@@ -17,6 +17,19 @@ function redirect_after_login( $redirect_to, $requested_redirect_to, $user ) {
         return $redirect_to;
     }
 
+    /*
+     * Destino explícito (ex.: atalho "Possui login? Acesse aqui" do formulário de inscrição em eventos): respeita o redirect_to pedido
+     * quando é uma URL interna - wp_validate_redirect rejeita hosts externos (proteção contra open redirect). As regras por perfil
+     * abaixo seguem valendo quando nenhum destino foi informado.
+     */
+    if ( ! empty( $requested_redirect_to ) ) {
+        $requested = wp_validate_redirect( $requested_redirect_to, '' );
+
+        if ( ! empty( $requested ) ) {
+            return $requested;
+        }
+    }
+
     if ( user_can( $user, 'edit_others_associates' ) ) {
         return home_url( '/selecionar-organizacao' );
     }

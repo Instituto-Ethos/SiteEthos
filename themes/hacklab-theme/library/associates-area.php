@@ -255,6 +255,18 @@ function pmpro_login_redirect_url( $redirect_to, $request, $user ) {
         return $redirect_to;
     }
 
+    /*
+     * Destino explícito preservado - mesma política do login_redirect (redirects.php):
+     * o redirect_to pedido e interno vence as regras por perfil abaixo.
+     */
+    if ( ! empty( $request ) ) {
+        $requested = wp_validate_redirect( (string) $request, '' );
+
+        if ( ! empty( $requested ) ) {
+            return $requested;
+        }
+    }
+
     global $wpdb;
 
     $is_member = $wpdb->get_var( "SELECT membership_id FROM $wpdb->pmpro_memberships_users WHERE status = 'active' AND user_id = '" . esc_sql( $user->ID ) . "' LIMIT 1" );
