@@ -507,9 +507,15 @@
 
         // ------------------------------------------------------------
         // 10. Tables — horizontal scroll on small screens (replaces
-        //     the hide-mobile approach; content stays accessible)
+        //     the hide-mobile approach; content stays accessible).
+        //     Border color restored from the former _post-content
+        //     patch: white borders to match the theme table skin.
         // ------------------------------------------------------------
         .wp-block-table {
+            table {
+                border-color: $color--high-pure;
+            }
+
             @include mobile {
                 overflow-x: auto;
                 -webkit-overflow-scrolling: touch;
