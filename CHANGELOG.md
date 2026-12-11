@@ -16,6 +16,12 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ## [Releases]
 
+## [v1.17.5] - 2026-12-11
+
+### Changed
+
+- Página Novo Plano de Associação, refinamentos pós-v1.17.4 (mesmo componente `_page-novo-plano.scss`): borda branca das tabelas restaurada (ajuste que existia no antigo patch do `_post-content.scss`); seções `alignwide` com `width: calc(100vw - 2rem)` entre 768 e 1199px — antes tinham largura fixa de 1200px e ficavam cortadas/coladas nas laterais; markup dos blocos levado à forma canônica do editor (comentários com `--` escapado, wrappers dos cards conforme o `save()` dos blocos hacklabr, classes do botão normalizadas) — elimina os avisos "conteúdo inesperado ou inválido"; tabelas com `table-layout: fixed` (colunas controladas por CSS: 4ª coluna da tabela de faixas mais estreita, colunas de categoria iguais na comparativa), cabeçalhos alinhados com o corpo e `<br>` solto do primeiro cabeçalho removido; pass de espaçamento (seções 64px, blocos 40px, texto→tabela 32px no desktop; 40/24px no mobile); linha do tempo do cronograma em largura `alignwide` no desktop; links dentro dos parágrafos com sublinhado e cor própria (`primary-dark`, hover `primary-pure`) — o tema remove o sublinhado e herda a cor do texto, deixando links de conteúdo indistinguíveis do texto corrido. Markup de entrega atualizado em `docs/page-content/novo-plano-de-associacao.html` (colar no editor de código por ambiente).
+
 ## [v1.17.3] - 2026-12-11
 
 ### Added

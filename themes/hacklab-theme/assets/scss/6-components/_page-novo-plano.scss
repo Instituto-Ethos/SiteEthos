@@ -590,5 +590,37 @@
                 width: calc(100vw - 2rem);
             }
         }
+
+        // ------------------------------------------------------------
+        // 12. In-text links — the theme's global `a` removes the
+        //     underline and inherits the text color, making content
+        //     links indistinguishable from plain text (e.g. "termo de
+        //     associação", CEIS, Perfil 1.100, FAQ links). Give them
+        //     an underline and the link color. The CTA banner link
+        //     keeps its white color (its own rule is more specific).
+        // ------------------------------------------------------------
+        p a {
+            color: $color--primary-dark;
+            text-decoration: underline;
+            text-decoration-thickness: 1px;
+            text-underline-offset: 3px;
+
+            &:active,
+            &:hover {
+                color: $color--primary-pure;
+            }
+        }
+
+        // Inside the steps/transition boxes (light blue background) the blue
+        // link color loses contrast: keep the underline, restore the text
+        // color (black) that the links had before.
+        .nps-box p a {
+            color: inherit;
+
+            &:active,
+            &:hover {
+                color: inherit;
+            }
+        }
     }
 }
