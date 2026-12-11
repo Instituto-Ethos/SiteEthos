@@ -20,11 +20,11 @@
 
 <!-- wp:buttons {"layout":{"type":"flex","justifyContent":"center"}} -->
 <div class="wp-block-buttons"><!-- wp:button {"backgroundColor":"contrast","textColor":"base","className":"is-style-fill","style":{"border":{"radius":"26px"},"elements":{"link":{"color":{"text":"var:preset|color|base"}}}},"fontSize":"small"} -->
-<div class="wp-block-button is-style-fill"><a class="wp-block-button__link has-base-color has-contrast-background-color has-text-color has-background has-link-color has-small-font-size has-custom-font-size wp-element-button" href="#" style="border-radius:26px">FALE COM UM ESPECIALISTA</a></div>
+<div class="wp-block-button has-custom-font-size is-style-fill has-small-font-size"><a class="wp-block-button__link has-base-color has-contrast-background-color has-text-color has-background has-link-color wp-element-button" href="#" style="border-radius:26px">FALE COM UM ESPECIALISTA</a></div>
 <!-- /wp:button --></div>
 <!-- /wp:buttons -->
 
-<!-- wp:heading {"level":2,"className":"nps-section-title"} -->
+<!-- wp:heading {"className":"nps-section-title"} -->
 <h2 class="wp-block-heading nps-section-title"><strong><strong>Para se Associar (Passo a Passo &amp; Elegibilidade)</strong>:</strong></h2>
 <!-- /wp:heading -->
 
@@ -54,7 +54,7 @@
 <p class="nps-step__number"><strong>3.</strong></p>
 <!-- /wp:paragraph -->
 
-<!-- wp:paragraph {"style":{"typography":{"textAlign":"left"}},"fontSize":"small"} -->
+<!-- wp:paragraph {"className":"has-text-align-left","style":{"typography":{"textAlign":"left"}},"fontSize":"small"} -->
 <p class="has-text-align-left has-small-font-size"><strong>Análise de elegibilidade:</strong> O CNPJ da organização passa por verificação de regularidade (deve estar ativo na Receita Federal e ausente do <a href="https://portaldatransparencia.gov.br/entenda-a-gestao-publica/ceis">CEIS</a> e da <a href="https://www.gov.br/trabalho-e-emprego/pt-br/assuntos/inspecao-do-trabalho/areas-de-atuacao/combate-ao-trabalho-escravo-e-analogo-ao-de-escravo">Lista do Trabalho Análogo ao Escravo</a>).</p>
 <!-- /wp:paragraph --></div>
 <!-- /wp:group -->
@@ -72,11 +72,11 @@
 
 <!-- wp:buttons {"layout":{"type":"flex","justifyContent":"center"}} -->
 <div class="wp-block-buttons"><!-- wp:button {"backgroundColor":"contrast","textColor":"base","className":"is-style-fill","style":{"border":{"radius":"26px"},"elements":{"link":{"color":{"text":"var:preset|color|base"}}}},"fontSize":"small"} -->
-<div class="wp-block-button is-style-fill"><a class="wp-block-button__link has-base-color has-contrast-background-color has-text-color has-background has-link-color has-small-font-size has-custom-font-size wp-element-button" href="#" style="border-radius:26px">QUERO ME ASSOCIAR</a></div>
+<div class="wp-block-button has-custom-font-size is-style-fill has-small-font-size"><a class="wp-block-button__link has-base-color has-contrast-background-color has-text-color has-background has-link-color wp-element-button" href="#" style="border-radius:26px">QUERO ME ASSOCIAR</a></div>
 <!-- /wp:button --></div>
 <!-- /wp:buttons -->
 
-<!-- wp:heading {"level":2,"className":"nps-section-title"} -->
+<!-- wp:heading {"className":"nps-section-title"} -->
 <h2 class="wp-block-heading nps-section-title"><strong><strong><strong>Sua organização já é associada ao Ethos?</strong></strong></strong></h2>
 <!-- /wp:heading -->
 
@@ -100,7 +100,7 @@
 <!-- /wp:list --></div>
 <!-- /wp:group -->
 
-<!-- wp:heading {"level":2,"className":"nps-section-title"} -->
+<!-- wp:heading {"className":"nps-section-title"} -->
 <h2 class="wp-block-heading nps-section-title"><strong><strong><strong><strong>Categorias da Reformulação do Plano Associativo</strong></strong></strong>:</strong></h2>
 <!-- /wp:heading -->
 
@@ -109,104 +109,134 @@
 <!-- /wp:paragraph -->
 
 <!-- wp:columns {"align":"wide","className":"nps-categorias"} -->
-<div class="wp-block-columns alignwide nps-categorias"><!-- wp:column {"className":"nps-categoria nps-categoria--agir"} -->
+<div class="wp-block-columns alignwide nps-categorias"><!-- wp:column {"className":"nps-categoria nps-categoria\u002d\u002dagir"} -->
 <div class="wp-block-column nps-categoria nps-categoria--agir"><!-- wp:hacklabr/card -->
 <div class="wp-block-hacklabr-card card"><!-- wp:hacklabr/card-header -->
-<header class="wp-block-hacklabr-card-header card__header"><!-- wp:group {"layout":{"type":"flex","flexWrap":"nowrap"}} -->
-<div class="wp-block-group"><!-- wp:heading {"level":3,"style":{"elements":{"link":{"color":{"text":"var:preset|color|primary-dark"}}}},"textColor":"primary-dark","fontSize":"x-large"} -->
+<header class="wp-block-hacklabr-card-header card__header has-text-color has-background" style="color:var(--wp--preset--color--low-pure);background-color:var(--wp--preset--color--high-dark)">
+<!-- wp:group {"layout":{"type":"flex","flexWrap":"nowrap"}} -->
+<div class="wp-block-group">
+<!-- wp:heading {"level":3,"style":{"elements":{"link":{"color":{"text":"var:preset|color|primary-dark"}}}},"textColor":"primary-dark","fontSize":"x-large"} -->
 <h3 class="wp-block-heading has-primary-dark-color has-text-color has-link-color has-x-large-font-size"><strong>Ethos Agir</strong></h3>
-<!-- /wp:heading --></div>
-<!-- /wp:group --></header>
+<!-- /wp:heading -->
+</div>
+<!-- /wp:group -->
+</header>
 <!-- /wp:hacklabr/card-header -->
 
 <!-- wp:hacklabr/card-body {"lock":{"move":false,"remove":false}} -->
-<main class="wp-block-hacklabr-card-body card__body"><!-- wp:group {"layout":{"type":"flex","flexWrap":"nowrap"}} -->
-<div class="wp-block-group"><!-- wp:paragraph -->
+<main class="wp-block-hacklabr-card-body card__body has-text-color has-background" style="color:var(--wp--preset--color--low-pure);background-color:var(--wp--preset--color--high-light)">
+<!-- wp:group {"layout":{"type":"flex","flexWrap":"nowrap"}} -->
+<div class="wp-block-group">
+<!-- wp:paragraph -->
 <p><strong>Foco:</strong> Integração prática das pautas de  sustentabilidade e integridade à gestão diária da empresa.</p>
-<!-- /wp:paragraph --></div>
+<!-- /wp:paragraph -->
+</div>
 <!-- /wp:group -->
-
 <!-- wp:group {"layout":{"type":"flex","flexWrap":"nowrap"}} -->
-<div class="wp-block-group"><!-- wp:paragraph -->
+<div class="wp-block-group">
+<!-- wp:paragraph -->
 <p><strong>Indicado para:</strong> Organizações que buscam estruturar sua gestão socioambiental e acompanhar os principais debates e ferramentas do setor.</p>
-<!-- /wp:paragraph --></div>
+<!-- /wp:paragraph -->
+</div>
 <!-- /wp:group -->
-
 <!-- wp:group {"layout":{"type":"flex","flexWrap":"nowrap"}} -->
-<div class="wp-block-group"><!-- wp:paragraph -->
+<div class="wp-block-group">
+<!-- wp:paragraph -->
 <p><strong>Vínculo de transição:</strong> Correspondência com o plano Conexão.</p>
-<!-- /wp:paragraph --></div>
-<!-- /wp:group --></main>
+<!-- /wp:paragraph -->
+</div>
+<!-- /wp:group -->
+</main>
 <!-- /wp:hacklabr/card-body --></div>
 <!-- /wp:hacklabr/card --></div>
 <!-- /wp:column -->
 
-<!-- wp:column {"className":"nps-categoria nps-categoria--avancar"} -->
+<!-- wp:column {"className":"nps-categoria nps-categoria\u002d\u002davancar"} -->
 <div class="wp-block-column nps-categoria nps-categoria--avancar"><!-- wp:hacklabr/card -->
 <div class="wp-block-hacklabr-card card"><!-- wp:hacklabr/card-header -->
-<header class="wp-block-hacklabr-card-header card__header"><!-- wp:group {"layout":{"type":"flex","flexWrap":"nowrap"}} -->
-<div class="wp-block-group"><!-- wp:heading {"level":3,"style":{"elements":{"link":{"color":{"text":"var:preset|color|primary-dark"}}}},"textColor":"primary-dark","fontSize":"x-large"} -->
+<header class="wp-block-hacklabr-card-header card__header has-text-color has-background" style="color:var(--wp--preset--color--low-pure);background-color:var(--wp--preset--color--high-dark)">
+<!-- wp:group {"layout":{"type":"flex","flexWrap":"nowrap"}} -->
+<div class="wp-block-group">
+<!-- wp:heading {"level":3,"style":{"elements":{"link":{"color":{"text":"var:preset|color|primary-dark"}}}},"textColor":"primary-dark","fontSize":"x-large"} -->
 <h3 class="wp-block-heading has-primary-dark-color has-text-color has-link-color has-x-large-font-size"><strong>Ethos Avançar</strong></h3>
-<!-- /wp:heading --></div>
-<!-- /wp:group --></header>
+<!-- /wp:heading -->
+</div>
+<!-- /wp:group -->
+</header>
 <!-- /wp:hacklabr/card-header -->
 
 <!-- wp:hacklabr/card-body {"lock":{"move":false,"remove":false}} -->
-<main class="wp-block-hacklabr-card-body card__body"><!-- wp:group {"layout":{"type":"flex","flexWrap":"nowrap"}} -->
-<div class="wp-block-group"><!-- wp:paragraph -->
+<main class="wp-block-hacklabr-card-body card__body has-text-color has-background" style="color:var(--wp--preset--color--low-pure);background-color:var(--wp--preset--color--high-light)">
+<!-- wp:group {"layout":{"type":"flex","flexWrap":"nowrap"}} -->
+<div class="wp-block-group">
+<!-- wp:paragraph -->
 <p><strong>Foco:</strong> Aprofundamento temático, capacitação de equipes e participação ativa em construções coletivas.</p>
-<!-- /wp:paragraph --></div>
+<!-- /wp:paragraph -->
+</div>
 <!-- /wp:group -->
-
 <!-- wp:group {"layout":{"type":"flex","flexWrap":"nowrap"}} -->
-<div class="wp-block-group"><!-- wp:paragraph -->
+<div class="wp-block-group">
+<!-- wp:paragraph -->
 <p><strong>Indicado para:</strong> Empresas que desejam acelerar suas práticas ASG e integrar frentes de trabalho especializadas.</p>
-<!-- /wp:paragraph --></div>
+<!-- /wp:paragraph -->
+</div>
 <!-- /wp:group -->
-
 <!-- wp:group {"layout":{"type":"flex","flexWrap":"nowrap"}} -->
-<div class="wp-block-group"><!-- wp:paragraph -->
+<div class="wp-block-group">
+<!-- wp:paragraph -->
 <p><strong>Vínculo de transição:</strong> Correspondência com o plano Essencial.</p>
-<!-- /wp:paragraph --></div>
-<!-- /wp:group --></main>
+<!-- /wp:paragraph -->
+</div>
+<!-- /wp:group -->
+</main>
 <!-- /wp:hacklabr/card-body --></div>
 <!-- /wp:hacklabr/card --></div>
 <!-- /wp:column -->
 
-<!-- wp:column {"className":"nps-categoria nps-categoria--transformar"} -->
+<!-- wp:column {"className":"nps-categoria nps-categoria\u002d\u002dtransformar"} -->
 <div class="wp-block-column nps-categoria nps-categoria--transformar"><!-- wp:hacklabr/card -->
 <div class="wp-block-hacklabr-card card"><!-- wp:hacklabr/card-header -->
-<header class="wp-block-hacklabr-card-header card__header"><!-- wp:group {"layout":{"type":"flex","flexWrap":"nowrap"}} -->
-<div class="wp-block-group"><!-- wp:heading {"level":3,"style":{"elements":{"link":{"color":{"text":"var:preset|color|primary-dark"}}}},"textColor":"primary-dark","fontSize":"x-large"} -->
+<header class="wp-block-hacklabr-card-header card__header has-text-color has-background" style="color:var(--wp--preset--color--low-pure);background-color:var(--wp--preset--color--high-dark)">
+<!-- wp:group {"layout":{"type":"flex","flexWrap":"nowrap"}} -->
+<div class="wp-block-group">
+<!-- wp:heading {"level":3,"style":{"elements":{"link":{"color":{"text":"var:preset|color|primary-dark"}}}},"textColor":"primary-dark","fontSize":"x-large"} -->
 <h3 class="wp-block-heading has-primary-dark-color has-text-color has-link-color has-x-large-font-size"><strong>Ethos Transformar</strong></h3>
-<!-- /wp:heading --></div>
-<!-- /wp:group --></header>
+<!-- /wp:heading -->
+</div>
+<!-- /wp:group -->
+</header>
 <!-- /wp:hacklabr/card-header -->
 
 <!-- wp:hacklabr/card-body {"lock":{"move":false,"remove":false}} -->
-<main class="wp-block-hacklabr-card-body card__body"><!-- wp:group {"layout":{"type":"flex","flexWrap":"nowrap"}} -->
-<div class="wp-block-group"><!-- wp:paragraph -->
+<main class="wp-block-hacklabr-card-body card__body has-text-color has-background" style="color:var(--wp--preset--color--low-pure);background-color:var(--wp--preset--color--high-light)">
+<!-- wp:group {"layout":{"type":"flex","flexWrap":"nowrap"}} -->
+<div class="wp-block-group">
+<!-- wp:paragraph -->
 <p><strong>Foco:</strong> Protagonismo estratégico, alta presença em fóruns decisórios e ampliação do impacto na agenda pública.</p>
-<!-- /wp:paragraph --></div>
+<!-- /wp:paragraph -->
+</div>
 <!-- /wp:group -->
-
 <!-- wp:group {"layout":{"type":"flex","flexWrap":"nowrap"}} -->
-<div class="wp-block-group"><!-- wp:paragraph -->
+<div class="wp-block-group">
+<!-- wp:paragraph -->
 <p><strong>Indicado para:</strong> Organizações que lideram agendas de transformação e buscam atuar fortemente na mobilização do setor empresarial.</p>
-<!-- /wp:paragraph --></div>
+<!-- /wp:paragraph -->
+</div>
 <!-- /wp:group -->
-
 <!-- wp:group {"layout":{"type":"flex","flexWrap":"nowrap"}} -->
-<div class="wp-block-group"><!-- wp:paragraph -->
+<div class="wp-block-group">
+<!-- wp:paragraph -->
 <p><strong>Vínculo de Transição:</strong> Correspondência com o plano Vivência.</p>
-<!-- /wp:paragraph --></div>
-<!-- /wp:group --></main>
+<!-- /wp:paragraph -->
+</div>
+<!-- /wp:group -->
+</main>
 <!-- /wp:hacklabr/card-body --></div>
 <!-- /wp:hacklabr/card --></div>
 <!-- /wp:column --></div>
 <!-- /wp:columns -->
 
-<!-- wp:heading {"level":2,"className":"nps-section-title"} -->
+<!-- wp:heading {"className":"nps-section-title"} -->
 <h2 class="wp-block-heading nps-section-title"><strong><strong><strong><strong><strong>Quais são as faixas das atividades?</strong></strong></strong></strong></strong></h2>
 <!-- /wp:heading -->
 
@@ -214,11 +244,11 @@
 <p>O portfólio de iniciativas do Ethos é organizado em três faixas estratégicas, variando conforme a mobilização técnica do Instituto e a profundidade de engajamento da associada:<br></p>
 <!-- /wp:paragraph -->
 
-<!-- wp:table {"hasFixedLayout":false,"align":"wide","className":"is-style-regular","style":{"color":{"background":"#f2f3f4"},"border":{"width":"1px"}},"borderColor":"base"} -->
-<figure class="wp-block-table alignwide is-style-regular"><table class="has-background has-border-color has-base-border-color" style="background-color:#f2f3f4;border-width:1px"><thead><tr><th class="has-text-align-left" data-align="left"><strong>Faixa de Atividade</strong></th><th class="has-text-align-center" data-align="center">P<strong>roposta estratégica &amp; formato</strong></th><th class="has-text-align-center" data-align="center"> <strong>Exemplos Indicativos de Iniciativas</strong></th><th class="has-text-align-center" data-align="center"><strong>Regra de Consumo de Créditos</strong></th></tr></thead><tbody><tr><td class="has-text-align-left" data-align="left"><strong>Faixa "A"</strong> <em>(Atividades Estratégicas)</em></td><td class="has-text-align-center" data-align="center">Alta mobilização do Ethos, foco em incidência pública, diálogo com lideranças e transformações sistêmicas.</td><td class="has-text-align-center" data-align="center">Grupos de Trabalho (GTs), Conversa com Lideranças, Lab IA.</td><td class="has-text-align-center" data-align="center"><strong>Adesão por Empresa:</strong> 1 iniciativa = 1 crédito "A" (cobre todos os encontros daquela iniciativa no ano).</td></tr><tr><td class="has-text-align-left" data-align="left"><strong>Faixa "B"</strong> <em>(Atividades Formativas)</em></td><td class="has-text-align-center" data-align="center">Desenvolvimento de capacidades, aprofundamento técnico de equipes e capacitações</td><td class="has-text-align-center" data-align="center">Cursos, Oficinas temáticas, Workshops.</td><td class="has-text-align-center" data-align="center"><strong>Inscrição Individual:</strong> 1 vaga/pessoa = 1 crédito "B".</td></tr><tr><td class="has-text-align-left" data-align="left"><strong>Faixa "C"</strong> <em>(Encontros de Diálogo)</em></td><td class="has-text-align-center" data-align="center">Disseminação de conhecimento, troca de experiências entre empresas e sessões de benchmarking.</td><td class="has-text-align-center" data-align="center">Rodas de Diálogo, Webinar, ASG na Prática</td><td class="has-text-align-center" data-align="center"><strong>Inscrição Individual:</strong> 1 vaga/pessoa = 1 crédito "C".</td></tr></tbody></table></figure>
+<!-- wp:table {"hasFixedLayout":false,"align":"wide","className":"is-style-regular nps-table-faixas","style":{"color":{"background":"#f2f3f4"},"border":{"width":"1px"}},"borderColor":"base"} -->
+<figure class="wp-block-table alignwide is-style-regular nps-table-faixas"><table class="has-background has-border-color has-base-border-color" style="background-color:#f2f3f4;border-width:1px"><thead><tr><th class="has-text-align-left" data-align="left"><strong>Faixa de Atividade</strong></th><th class="has-text-align-center" data-align="center">P<strong>roposta estratégica &amp; formato</strong></th><th class="has-text-align-center" data-align="center"> <strong>Exemplos Indicativos de Iniciativas</strong></th><th class="has-text-align-center" data-align="center"><strong>Regra de Consumo de Créditos</strong></th></tr></thead><tbody><tr><td class="has-text-align-left" data-align="left"><strong>Faixa "A"</strong> <em>(Atividades Estratégicas)</em></td><td class="has-text-align-center" data-align="center">Alta mobilização do Ethos, foco em incidência pública, diálogo com lideranças e transformações sistêmicas.</td><td class="has-text-align-center" data-align="center">Grupos de Trabalho (GTs), Conversa com Lideranças, Lab IA.</td><td class="has-text-align-center" data-align="center"><strong>Adesão por Empresa:</strong> 1 iniciativa = 1 crédito "A" (cobre todos os encontros daquela iniciativa no ano).</td></tr><tr><td class="has-text-align-left" data-align="left"><strong>Faixa "B"</strong> <em>(Atividades Formativas)</em></td><td class="has-text-align-center" data-align="center">Desenvolvimento de capacidades, aprofundamento técnico de equipes e capacitações</td><td class="has-text-align-center" data-align="center">Cursos, Oficinas temáticas, Workshops.</td><td class="has-text-align-center" data-align="center"><strong>Inscrição Individual:</strong> 1 vaga/pessoa = 1 crédito "B".</td></tr><tr><td class="has-text-align-left" data-align="left"><strong>Faixa "C"</strong> <em>(Encontros de Diálogo)</em></td><td class="has-text-align-center" data-align="center">Disseminação de conhecimento, troca de experiências entre empresas e sessões de benchmarking.</td><td class="has-text-align-center" data-align="center">Rodas de Diálogo, Webinar, ASG na Prática</td><td class="has-text-align-center" data-align="center"><strong>Inscrição Individual:</strong> 1 vaga/pessoa = 1 crédito "C".</td></tr></tbody></table></figure>
 <!-- /wp:table -->
 
-<!-- wp:heading {"level":2,"className":"nps-section-title"} -->
+<!-- wp:heading {"className":"nps-section-title"} -->
 <h2 class="wp-block-heading nps-section-title"><strong><strong><strong><strong><strong>Diagnóstico Simplificado e Níveis de Maturidade</strong></strong></strong></strong></strong></h2>
 <!-- /wp:heading -->
 
@@ -244,7 +274,7 @@
 <!-- /wp:list-item --></ol>
 <!-- /wp:list -->
 
-<!-- wp:heading {"level":2,"className":"nps-section-title"} -->
+<!-- wp:heading {"className":"nps-section-title"} -->
 <h2 class="wp-block-heading nps-section-title"><strong><strong><strong><strong><strong>Base Comum: O Valor Ethos Compartilhado</strong></strong></strong></strong></strong></h2>
 <!-- /wp:heading -->
 
@@ -253,110 +283,150 @@
 <!-- /wp:paragraph -->
 
 <!-- wp:columns {"align":"wide","className":"nps-base-grid"} -->
-<div class="wp-block-columns alignwide nps-base-grid"><!-- wp:column {"className":"nps-base-item nps-base-item--identidade"} -->
+<div class="wp-block-columns alignwide nps-base-grid"><!-- wp:column {"className":"nps-base-item nps-base-item\u002d\u002didentidade"} -->
 <div class="wp-block-column nps-base-item nps-base-item--identidade"><!-- wp:hacklabr/card -->
 <div class="wp-block-hacklabr-card card"><!-- wp:hacklabr/card-header -->
-<header class="wp-block-hacklabr-card-header card__header"><!-- wp:group {"layout":{"type":"flex","flexWrap":"nowrap"}} -->
-<div class="wp-block-group"><!-- wp:heading {"level":3,"style":{"elements":{"link":{"color":{"text":"var:preset|color|primary-dark"}}},"typography":{"textAlign":"left"}},"textColor":"primary-dark","fontSize":"x-large"} -->
+<header class="wp-block-hacklabr-card-header card__header has-text-color has-background" style="color:var(--wp--preset--color--low-pure);background-color:var(--wp--preset--color--high-dark)">
+<!-- wp:group {"layout":{"type":"flex","flexWrap":"nowrap"}} -->
+<div class="wp-block-group">
+<!-- wp:heading {"level":3,"style":{"elements":{"link":{"color":{"text":"var:preset|color|primary-dark"}}},"typography":{"textAlign":"left"}},"textColor":"primary-dark","fontSize":"x-large"} -->
 <h3 class="wp-block-heading has-text-align-left has-primary-dark-color has-text-color has-link-color has-x-large-font-size"><strong><strong>Identidade e visibilidade</strong></strong></h3>
-<!-- /wp:heading --></div>
-<!-- /wp:group --></header>
+<!-- /wp:heading -->
+</div>
+<!-- /wp:group -->
+</header>
 <!-- /wp:hacklabr/card-header -->
 
 <!-- wp:hacklabr/card-body {"lock":{"move":false,"remove":false}} -->
-<main class="wp-block-hacklabr-card-body card__body"><!-- wp:group {"layout":{"type":"flex","flexWrap":"nowrap"}} -->
-<div class="wp-block-group"><!-- wp:paragraph -->
+<main class="wp-block-hacklabr-card-body card__body has-text-color has-background" style="color:var(--wp--preset--color--low-pure);background-color:var(--wp--preset--color--high-light)">
+<!-- wp:group {"layout":{"type":"flex","flexWrap":"nowrap"}} -->
+<div class="wp-block-group">
+<!-- wp:paragraph -->
 <p>Direito de uso do vínculo à marca Ethos (referência em sustentabilidade) e presença institucional na página pública de associadas.</p>
-<!-- /wp:paragraph --></div>
-<!-- /wp:group --></main>
+<!-- /wp:paragraph -->
+</div>
+<!-- /wp:group -->
+</main>
 <!-- /wp:hacklabr/card-body --></div>
 <!-- /wp:hacklabr/card --></div>
 <!-- /wp:column -->
 
-<!-- wp:column {"className":"nps-base-item nps-base-item--rede"} -->
+<!-- wp:column {"className":"nps-base-item nps-base-item\u002d\u002drede"} -->
 <div class="wp-block-column nps-base-item nps-base-item--rede"><!-- wp:hacklabr/card -->
 <div class="wp-block-hacklabr-card card"><!-- wp:hacklabr/card-header -->
-<header class="wp-block-hacklabr-card-header card__header"><!-- wp:group {"layout":{"type":"flex","flexWrap":"nowrap"}} -->
-<div class="wp-block-group"><!-- wp:heading {"level":3,"style":{"elements":{"link":{"color":{"text":"var:preset|color|primary-dark"}}}},"textColor":"primary-dark","fontSize":"x-large"} -->
+<header class="wp-block-hacklabr-card-header card__header has-text-color has-background" style="color:var(--wp--preset--color--low-pure);background-color:var(--wp--preset--color--high-dark)">
+<!-- wp:group {"layout":{"type":"flex","flexWrap":"nowrap"}} -->
+<div class="wp-block-group">
+<!-- wp:heading {"level":3,"style":{"elements":{"link":{"color":{"text":"var:preset|color|primary-dark"}}}},"textColor":"primary-dark","fontSize":"x-large"} -->
 <h3 class="wp-block-heading has-primary-dark-color has-text-color has-link-color has-x-large-font-size"><strong><strong>Rede e relacionamento</strong></strong></h3>
-<!-- /wp:heading --></div>
-<!-- /wp:group --></header>
+<!-- /wp:heading -->
+</div>
+<!-- /wp:group -->
+</header>
 <!-- /wp:hacklabr/card-header -->
 
 <!-- wp:hacklabr/card-body {"lock":{"move":false,"remove":false}} -->
-<main class="wp-block-hacklabr-card-body card__body"><!-- wp:group {"layout":{"type":"flex","flexWrap":"nowrap"}} -->
-<div class="wp-block-group"><!-- wp:paragraph -->
+<main class="wp-block-hacklabr-card-body card__body has-text-color has-background" style="color:var(--wp--preset--color--low-pure);background-color:var(--wp--preset--color--high-light)">
+<!-- wp:group {"layout":{"type":"flex","flexWrap":"nowrap"}} -->
+<div class="wp-block-group">
+<!-- wp:paragraph -->
 <p>Acesso à rede de parcerias, encontros de ecossistema e pontes de benchmarking com centenas de empresas e organizações parceiras.</p>
-<!-- /wp:paragraph --></div>
-<!-- /wp:group --></main>
+<!-- /wp:paragraph -->
+</div>
+<!-- /wp:group -->
+</main>
 <!-- /wp:hacklabr/card-body --></div>
 <!-- /wp:hacklabr/card --></div>
 <!-- /wp:column -->
 
-<!-- wp:column {"className":"nps-base-item nps-base-item--ferramentas"} -->
+<!-- wp:column {"className":"nps-base-item nps-base-item\u002d\u002dferramentas"} -->
 <div class="wp-block-column nps-base-item nps-base-item--ferramentas"><!-- wp:hacklabr/card -->
 <div class="wp-block-hacklabr-card card"><!-- wp:hacklabr/card-header -->
-<header class="wp-block-hacklabr-card-header card__header"><!-- wp:group {"layout":{"type":"flex","flexWrap":"nowrap"}} -->
-<div class="wp-block-group"><!-- wp:heading {"level":3,"style":{"elements":{"link":{"color":{"text":"var:preset|color|primary-dark"}}}},"textColor":"primary-dark","fontSize":"x-large"} -->
+<header class="wp-block-hacklabr-card-header card__header has-text-color has-background" style="color:var(--wp--preset--color--low-pure);background-color:var(--wp--preset--color--high-dark)">
+<!-- wp:group {"layout":{"type":"flex","flexWrap":"nowrap"}} -->
+<div class="wp-block-group">
+<!-- wp:heading {"level":3,"style":{"elements":{"link":{"color":{"text":"var:preset|color|primary-dark"}}}},"textColor":"primary-dark","fontSize":"x-large"} -->
 <h3 class="wp-block-heading has-primary-dark-color has-text-color has-link-color has-x-large-font-size"><strong><strong>Ferramentas de gestão e suporte</strong></strong></h3>
-<!-- /wp:heading --></div>
-<!-- /wp:group --></header>
+<!-- /wp:heading -->
+</div>
+<!-- /wp:group -->
+</header>
 <!-- /wp:hacklabr/card-header -->
 
 <!-- wp:hacklabr/card-body {"lock":{"move":false,"remove":false}} -->
-<main class="wp-block-hacklabr-card-body card__body"><!-- wp:group {"layout":{"type":"flex","flexWrap":"nowrap"}} -->
-<div class="wp-block-group"><!-- wp:paragraph -->
+<main class="wp-block-hacklabr-card-body card__body has-text-color has-background" style="color:var(--wp--preset--color--low-pure);background-color:var(--wp--preset--color--high-light)">
+<!-- wp:group {"layout":{"type":"flex","flexWrap":"nowrap"}} -->
+<div class="wp-block-group">
+<!-- wp:paragraph -->
 <p>Acesso completo à plataforma online dos Indicadores Ethos ASG, com atendimento dedicado via Help Desk.</p>
-<!-- /wp:paragraph --></div>
-<!-- /wp:group --></main>
+<!-- /wp:paragraph -->
+</div>
+<!-- /wp:group -->
+</main>
 <!-- /wp:hacklabr/card-body --></div>
 <!-- /wp:hacklabr/card --></div>
 <!-- /wp:column --></div>
 <!-- /wp:columns -->
 
-<!-- wp:columns {"align":"wide","className":"nps-base-grid nps-base-grid--second"} -->
-<div class="wp-block-columns alignwide nps-base-grid nps-base-grid--second"><!-- wp:column {"className":"nps-base-item nps-base-item--conhecimento"} -->
+<!-- wp:columns {"align":"wide","className":"nps-base-grid nps-base-grid\u002d\u002dsecond"} -->
+<div class="wp-block-columns alignwide nps-base-grid nps-base-grid--second"><!-- wp:column {"className":"nps-base-item nps-base-item\u002d\u002dconhecimento"} -->
 <div class="wp-block-column nps-base-item nps-base-item--conhecimento"><!-- wp:hacklabr/card -->
 <div class="wp-block-hacklabr-card card"><!-- wp:hacklabr/card-header -->
-<header class="wp-block-hacklabr-card-header card__header"><!-- wp:group {"layout":{"type":"flex","flexWrap":"nowrap"}} -->
-<div class="wp-block-group"><!-- wp:heading {"level":3,"style":{"elements":{"link":{"color":{"text":"var:preset|color|primary-dark"}}}},"textColor":"primary-dark","fontSize":"x-large"} -->
+<header class="wp-block-hacklabr-card-header card__header has-text-color has-background" style="color:var(--wp--preset--color--low-pure);background-color:var(--wp--preset--color--high-dark)">
+<!-- wp:group {"layout":{"type":"flex","flexWrap":"nowrap"}} -->
+<div class="wp-block-group">
+<!-- wp:heading {"level":3,"style":{"elements":{"link":{"color":{"text":"var:preset|color|primary-dark"}}}},"textColor":"primary-dark","fontSize":"x-large"} -->
 <h3 class="wp-block-heading has-primary-dark-color has-text-color has-link-color has-x-large-font-size"><strong><strong>Produção de conhecimento e referências técnicas</strong></strong></h3>
-<!-- /wp:heading --></div>
-<!-- /wp:group --></header>
+<!-- /wp:heading -->
+</div>
+<!-- /wp:group -->
+</header>
 <!-- /wp:hacklabr/card-header -->
 
 <!-- wp:hacklabr/card-body {"lock":{"move":false,"remove":false}} -->
-<main class="wp-block-hacklabr-card-body card__body"><!-- wp:group {"layout":{"type":"flex","flexWrap":"nowrap"}} -->
-<div class="wp-block-group"><!-- wp:paragraph -->
+<main class="wp-block-hacklabr-card-body card__body has-text-color has-background" style="color:var(--wp--preset--color--low-pure);background-color:var(--wp--preset--color--high-light)">
+<!-- wp:group {"layout":{"type":"flex","flexWrap":"nowrap"}} -->
+<div class="wp-block-group">
+<!-- wp:paragraph -->
 <p>A associação viabiliza a criação de pesquisas pioneiras (como o <a href="https://www.ethos.org.br/iniciativa/perfil-social-racial-e-de-genero-das-1100-maiores-empresas-do-brasil-e-suas-acoes-afirmativas/">Perfil 1.100</a>), guias temáticos e estudos que servem de referência para o mercado e colocam sua empresa à frente da agenda de sustentabilidade</p>
-<!-- /wp:paragraph --></div>
-<!-- /wp:group --></main>
+<!-- /wp:paragraph -->
+</div>
+<!-- /wp:group -->
+</main>
 <!-- /wp:hacklabr/card-body --></div>
 <!-- /wp:hacklabr/card --></div>
 <!-- /wp:column -->
 
-<!-- wp:column {"className":"nps-base-item nps-base-item--mobilizacao"} -->
+<!-- wp:column {"className":"nps-base-item nps-base-item\u002d\u002dmobilizacao"} -->
 <div class="wp-block-column nps-base-item nps-base-item--mobilizacao"><!-- wp:hacklabr/card -->
 <div class="wp-block-hacklabr-card card"><!-- wp:hacklabr/card-header -->
-<header class="wp-block-hacklabr-card-header card__header"><!-- wp:group {"layout":{"type":"flex","flexWrap":"nowrap"}} -->
-<div class="wp-block-group"><!-- wp:heading {"level":3,"style":{"elements":{"link":{"color":{"text":"var:preset|color|primary-dark"}}}},"textColor":"primary-dark","fontSize":"x-large"} -->
+<header class="wp-block-hacklabr-card-header card__header has-text-color has-background" style="color:var(--wp--preset--color--low-pure);background-color:var(--wp--preset--color--high-dark)">
+<!-- wp:group {"layout":{"type":"flex","flexWrap":"nowrap"}} -->
+<div class="wp-block-group">
+<!-- wp:heading {"level":3,"style":{"elements":{"link":{"color":{"text":"var:preset|color|primary-dark"}}}},"textColor":"primary-dark","fontSize":"x-large"} -->
 <h3 class="wp-block-heading has-primary-dark-color has-text-color has-link-color has-x-large-font-size"><strong><strong>Mobilização empresarial, articulação e advocacy</strong></strong></h3>
-<!-- /wp:heading --></div>
-<!-- /wp:group --></header>
+<!-- /wp:heading -->
+</div>
+<!-- /wp:group -->
+</header>
 <!-- /wp:hacklabr/card-header -->
 
 <!-- wp:hacklabr/card-body {"lock":{"move":false,"remove":false}} -->
-<main class="wp-block-hacklabr-card-body card__body"><!-- wp:group {"layout":{"type":"flex","flexWrap":"nowrap"}} -->
-<div class="wp-block-group"><!-- wp:paragraph -->
+<main class="wp-block-hacklabr-card-body card__body has-text-color has-background" style="color:var(--wp--preset--color--low-pure);background-color:var(--wp--preset--color--high-light)">
+<!-- wp:group {"layout":{"type":"flex","flexWrap":"nowrap"}} -->
+<div class="wp-block-group">
+<!-- wp:paragraph -->
 <p>Engajamento ativo do setor empresarial em articulações multissetoriais e na defesa de políticas públicas estruturantes (advocacy responsável), gerando contribuição direta para os 3 grandes impactos no Brasil: transformação empresarial ética e sustentável, redução das desigualdades e promoção da prosperidade econômica sustentável e fortalecimento da democracia.</p>
-<!-- /wp:paragraph --></div>
-<!-- /wp:group --></main>
+<!-- /wp:paragraph -->
+</div>
+<!-- /wp:group -->
+</main>
 <!-- /wp:hacklabr/card-body --></div>
 <!-- /wp:hacklabr/card --></div>
 <!-- /wp:column --></div>
 <!-- /wp:columns -->
 
-<!-- wp:heading {"level":2,"className":"nps-section-title"} -->
+<!-- wp:heading {"className":"nps-section-title"} -->
 <h2 class="wp-block-heading nps-section-title"><strong><strong><strong><strong><strong><strong>Tabela Comparativa dos Planos e Benefícios 2027</strong></strong></strong></strong></strong></strong></h2>
 <!-- /wp:heading -->
 
@@ -364,16 +434,16 @@
 <p>A tabela abaixo detalha a distribuição oficial de créditos por faixa de atividade e as condições comerciais aplicáveis em 2027:</p>
 <!-- /wp:paragraph -->
 
-<!-- wp:table {"hasFixedLayout":false,"align":"wide","className":"is-style-regular","style":{"color":{"background":"#f2f3f4"},"border":{"width":"1px"}},"borderColor":"base"} -->
-<figure class="wp-block-table alignwide is-style-regular"><table class="has-background has-border-color has-base-border-color" style="background-color:#f2f3f4;border-width:1px"><thead><tr><th class="has-text-align-left" data-align="left"><strong><br><strong>Dimensões e Recursos Integrados</strong></strong></th><th class="has-text-align-center" data-align="center"><strong>Categoria Ethos Agir</strong></th><th class="has-text-align-center" data-align="center"><strong><strong>Categoria Ethos Avançar</strong></strong></th><th class="has-text-align-center" data-align="center"><strong><strong>Categoria Ethos Transformar</strong></strong></th></tr></thead><tbody><tr><td class="has-text-align-left" data-align="left"><strong>Base Comum (Indicadores Ethos, Marca, Rede, Advocacy)</strong></td><td class="has-text-align-center" data-align="center"><strong>Incluído</strong></td><td class="has-text-align-center" data-align="center"><strong>Incluído</strong></td><td class="has-text-align-center" data-align="center"><strong>Incluído</strong></td></tr><tr><td class="has-text-align-left" data-align="left"><strong>Diagnóstico Simplificado de Maturidade</strong></td><td class="has-text-align-center" data-align="center"><strong>Incluído</strong> <em>(Orientador)</em></td><td class="has-text-align-center" data-align="center"><strong>Incluído</strong> <em>(Orientador)</em></td><td class="has-text-align-center" data-align="center"><strong>Incluído</strong> <em>(Orientador)</em></td></tr><tr><td class="has-text-align-left" data-align="left"><strong>Créditos da Faixa A</strong> <em>(Adesão por iniciativa da empresa)</em></td><td class="has-text-align-center" data-align="center"><strong>2 iniciativas / ano</strong></td><td class="has-text-align-center" data-align="center"><strong>3 iniciativas / ano</strong></td><td class="has-text-align-center" data-align="center"><strong>5 iniciativas / ano</strong></td></tr><tr><td class="has-text-align-left" data-align="left"><strong>Créditos da Faixa B</strong> <em>(Vagas individuais em formações)</em></td><td class="has-text-align-center" data-align="center"><strong>3 inscrições / ano</strong></td><td class="has-text-align-center" data-align="center"><strong>10 inscrições / ano</strong></td><td class="has-text-align-center" data-align="center"><strong>18 inscrições / ano</strong></td></tr><tr><td class="has-text-align-left" data-align="left"><strong>Créditos da Faixa C</strong> <em>(Vagas individuais em diálogos)</em></td><td class="has-text-align-center" data-align="center"><strong>6 inscrições / ano</strong></td><td class="has-text-align-center" data-align="center"><strong>12 inscrições / ano</strong></td><td class="has-text-align-center" data-align="center"><strong>24 inscrições / ano</strong></td></tr><tr><td class="has-text-align-left" data-align="left"><strong>Acesso ao Portfólio Completo de Atividades</strong></td><td class="has-text-align-center" data-align="center"><strong>Sim</strong></td><td class="has-text-align-center" data-align="center"><strong>Sim</strong></td><td class="has-text-align-center" data-align="center"><strong>Sim</strong></td></tr><tr><td class="has-text-align-left" data-align="left"><strong>Desconto Comercial em Novos Serviços Ethos</strong></td><td class="has-text-align-center" data-align="center"><strong>5% de desconto</strong></td><td class="has-text-align-center" data-align="center"><strong>10% de desconto</strong></td><td class="has-text-align-center" data-align="center">1<strong>5% de desconto</strong></td></tr></tbody></table><figcaption class="wp-element-caption"><em>* Observação: O consumo de créditos nas faixas B e C ocorre por vaga/inscrição individual. Na Faixa A, a adesão da empresa cobre o ciclo completo da iniciativa escolhida. Os descontos comerciais em novos serviços são independentes e não consomem créditos.</em></figcaption></figure>
+<!-- wp:table {"hasFixedLayout":false,"align":"wide","className":"is-style-regular nps-table-comparativa","style":{"color":{"background":"#f2f3f4"},"border":{"width":"1px"}},"borderColor":"base"} -->
+<figure class="wp-block-table alignwide is-style-regular nps-table-comparativa"><table class="has-background has-border-color has-base-border-color" style="background-color:#f2f3f4;border-width:1px"><thead><tr><th class="has-text-align-left" data-align="left"><strong><strong>Dimensões e Recursos Integrados</strong></strong></th><th class="has-text-align-center" data-align="center"><strong>Categoria Ethos Agir</strong></th><th class="has-text-align-center" data-align="center"><strong><strong>Categoria Ethos Avançar</strong></strong></th><th class="has-text-align-center" data-align="center"><strong><strong>Categoria Ethos Transformar</strong></strong></th></tr></thead><tbody><tr><td class="has-text-align-left" data-align="left"><strong>Base Comum (Indicadores Ethos, Marca, Rede, Advocacy)</strong></td><td class="has-text-align-center" data-align="center"><strong>Incluído</strong></td><td class="has-text-align-center" data-align="center"><strong>Incluído</strong></td><td class="has-text-align-center" data-align="center"><strong>Incluído</strong></td></tr><tr><td class="has-text-align-left" data-align="left"><strong>Diagnóstico Simplificado de Maturidade</strong></td><td class="has-text-align-center" data-align="center"><strong>Incluído</strong> <em>(Orientador)</em></td><td class="has-text-align-center" data-align="center"><strong>Incluído</strong> <em>(Orientador)</em></td><td class="has-text-align-center" data-align="center"><strong>Incluído</strong> <em>(Orientador)</em></td></tr><tr><td class="has-text-align-left" data-align="left"><strong>Créditos da Faixa A</strong> <em>(Adesão por iniciativa da empresa)</em></td><td class="has-text-align-center" data-align="center"><strong>2 iniciativas / ano</strong></td><td class="has-text-align-center" data-align="center"><strong>3 iniciativas / ano</strong></td><td class="has-text-align-center" data-align="center"><strong>5 iniciativas / ano</strong></td></tr><tr><td class="has-text-align-left" data-align="left"><strong>Créditos da Faixa B</strong> <em>(Vagas individuais em formações)</em></td><td class="has-text-align-center" data-align="center"><strong>3 inscrições / ano</strong></td><td class="has-text-align-center" data-align="center"><strong>10 inscrições / ano</strong></td><td class="has-text-align-center" data-align="center"><strong>18 inscrições / ano</strong></td></tr><tr><td class="has-text-align-left" data-align="left"><strong>Créditos da Faixa C</strong> <em>(Vagas individuais em diálogos)</em></td><td class="has-text-align-center" data-align="center"><strong>6 inscrições / ano</strong></td><td class="has-text-align-center" data-align="center"><strong>12 inscrições / ano</strong></td><td class="has-text-align-center" data-align="center"><strong>24 inscrições / ano</strong></td></tr><tr><td class="has-text-align-left" data-align="left"><strong>Acesso ao Portfólio Completo de Atividades</strong></td><td class="has-text-align-center" data-align="center"><strong>Sim</strong></td><td class="has-text-align-center" data-align="center"><strong>Sim</strong></td><td class="has-text-align-center" data-align="center"><strong>Sim</strong></td></tr><tr><td class="has-text-align-left" data-align="left"><strong>Desconto Comercial em Novos Serviços Ethos</strong></td><td class="has-text-align-center" data-align="center"><strong>5% de desconto</strong></td><td class="has-text-align-center" data-align="center"><strong>10% de desconto</strong></td><td class="has-text-align-center" data-align="center">1<strong>5% de desconto</strong></td></tr></tbody></table><figcaption class="wp-element-caption"><em>* Observação: O consumo de créditos nas faixas B e C ocorre por vaga/inscrição individual. Na Faixa A, a adesão da empresa cobre o ciclo completo da iniciativa escolhida. Os descontos comerciais em novos serviços são independentes e não consomem créditos.</em></figcaption></figure>
 <!-- /wp:table -->
 
-<!-- wp:heading {"level":2,"className":"nps-section-title"} -->
+<!-- wp:heading {"className":"nps-section-title"} -->
 <h2 class="wp-block-heading nps-section-title"><strong><strong><strong><strong><strong><strong><strong>Cronograma de Implantação e Transição Gradual</strong></strong></strong></strong></strong></strong></strong></h2>
 <!-- /wp:heading -->
 
-<!-- wp:group {"className":"nps-timeline"} -->
-<div class="wp-block-group nps-timeline"><!-- wp:list {"className":"nps-timeline__list"} -->
+<!-- wp:group {"align":"wide","className":"nps-timeline"} -->
+<div class="wp-block-group alignwide nps-timeline"><!-- wp:list {"className":"nps-timeline__list"} -->
 <ul class="wp-block-list nps-timeline__list"><!-- wp:list-item -->
 <li><strong>Fevereiro a Novembro de 2026:</strong> Diálogo contínuo, oficinas e encontros de engajamento com as empresas associadas para alinhamento das novidades.<br></li>
 <!-- /wp:list-item -->
@@ -388,7 +458,7 @@
 <!-- /wp:list --></div>
 <!-- /wp:group -->
 
-<!-- wp:heading {"level":2,"className":"nps-section-title"} -->
+<!-- wp:heading {"className":"nps-section-title"} -->
 <h2 class="wp-block-heading nps-section-title"><strong><strong>Perguntas Frequentes (FAQ)</strong></strong></h2>
 <!-- /wp:heading -->
 
@@ -397,27 +467,32 @@
 <!-- /wp:paragraph -->
 
 <!-- wp:coblocks/accordion -->
-<div class="wp-block-coblocks-accordion"><!-- wp:coblocks/accordion-item {"title":"1. Quem pode se associar ao Instituto Ethos?"} -->
-<div class="wp-block-coblocks-accordion-item"><details><summary class="wp-block-coblocks-accordion-item__title">1. Quem pode se associar ao Instituto Ethos?</summary><div class="wp-block-coblocks-accordion-item__content"><!-- wp:paragraph -->
+<div class="wp-block-coblocks-accordion">
+<!-- wp:coblocks/accordion-item {"title":"1. Quem pode se associar ao Instituto Ethos?"} -->
+<div class="wp-block-coblocks-accordion-item"><details><summary class="wp-block-coblocks-accordion-item__title">1. Quem pode se associar ao Instituto Ethos?</summary><div class="wp-block-coblocks-accordion-item__content">
+<!-- wp:paragraph -->
 <p>Podem se associar empresas privadas, públicas e mistas, entidades empresariais, associações e federações setoriais, institutos, fundações empresariais e instituições de ensino. Para a formalização, o CNPJ da organização deve estar ativo na Receita Federal e não pode constar no Cadastro de Empresas Inidôneas (CEIS) ou na Lista do Trabalho Análogo ao Escravo.</p>
-<!-- /wp:paragraph --></div></details></div>
+<!-- /wp:paragraph -->
+</div></details></div>
 <!-- /wp:coblocks/accordion-item -->
-
 <!-- wp:coblocks/accordion-item {"title":"2. Onde posso conhecer as organizações que já fazem parte do Ethos?"} -->
-<div class="wp-block-coblocks-accordion-item"><details><summary class="wp-block-coblocks-accordion-item__title">2. Onde posso conhecer as organizações que já fazem parte do Ethos?</summary><div class="wp-block-coblocks-accordion-item__content"><!-- wp:paragraph -->
+<div class="wp-block-coblocks-accordion-item"><details><summary class="wp-block-coblocks-accordion-item__title">2. Onde posso conhecer as organizações que já fazem parte do Ethos?</summary><div class="wp-block-coblocks-accordion-item__content">
+<!-- wp:paragraph -->
 <p>Nossa rede conta com centenas de empresas e organizações parceiras comprometidas com a agenda socioambiental. Você pode consultar a lista pública das associadas <a href="https://ethos.org.br/associados">diretamente no site.</a></p>
-<!-- /wp:paragraph --></div></details></div>
+<!-- /wp:paragraph -->
+</div></details></div>
 <!-- /wp:coblocks/accordion-item -->
-
 <!-- wp:coblocks/accordion-item {"title":"3. Como é calculado e quais são os valores da contribuição associativa anual?"} -->
-<div class="wp-block-coblocks-accordion-item"><details><summary class="wp-block-coblocks-accordion-item__title">3. Como é calculado e quais são os valores da contribuição associativa anual?</summary><div class="wp-block-coblocks-accordion-item__content"><!-- wp:paragraph -->
+<div class="wp-block-coblocks-accordion-item"><details><summary class="wp-block-coblocks-accordion-item__title">3. Como é calculado e quais são os valores da contribuição associativa anual?</summary><div class="wp-block-coblocks-accordion-item__content">
+<!-- wp:paragraph -->
 <p>O valor da contribuição varia de acordo com o porte/faturamento anual da organização e a categoria de associação escolhida (Ethos Agir, Ethos Avançar ou Ethos Transformar). Para grupos empresariais ou organizações sem faturamento direto, a referência utilizada é a receita anual ou o escopo acordado.</p>
 <!-- /wp:paragraph -->
-
 <!-- wp:table {"hasFixedLayout":false,"className":"is-style-regular","style":{"color":{"background":"#f2f3f4"},"border":{"width":"1px"}},"borderColor":"base"} -->
 <figure class="wp-block-table is-style-regular"><table class="has-background has-border-color has-base-border-color" style="background-color:#f2f3f4;border-width:1px"><thead><tr><th class="has-text-align-left" data-align="left"><strong><strong>Porte da organização</strong></strong></th><th class="has-text-align-center" data-align="center"><strong>Ethos Agir</strong></th><th class="has-text-align-center" data-align="center"><strong><strong><strong>Ethos Avançar</strong></strong></strong></th><th class="has-text-align-center" data-align="center"><strong><strong>Ethos Transformar</strong></strong></th><th class="has-text-align-center" data-align="center"><strong>Institucional</strong></th></tr></thead><tbody><tr><td class="has-text-align-left" data-align="left">Pequena</td><td class="has-text-align-center" data-align="center">R$ 4.300,00</td><td class="has-text-align-center" data-align="center">R$ 6.800,00</td><td class="has-text-align-center" data-align="center">R$ 9.500,00</td><td class="has-text-align-center" data-align="center">Valor a negociar de acordo com as atividades a serem desenvolvidas</td></tr><tr><td class="has-text-align-left" data-align="left">Média</td><td class="has-text-align-center" data-align="center">R$ 17.000,00</td><td class="has-text-align-center" data-align="center">R$ 25.000,00</td><td class="has-text-align-center" data-align="center">R$ 30.000,00</td><td class="has-text-align-center" data-align="center">Valor a negociar de acordo com as atividades a serem desenvolvidas</td></tr><tr><td class="has-text-align-left" data-align="left">Grande</td><td class="has-text-align-center" data-align="center">R$ 27.000,00</td><td class="has-text-align-center" data-align="center">R$ 50.000,00</td><td class="has-text-align-center" data-align="center">R$ 76.000,00</td><td class="has-text-align-center" data-align="center">Valor a negociar de acordo com as atividades a serem desenvolvidas</td></tr></tbody></table></figure>
-<!-- /wp:table --></div></details></div>
-<!-- /wp:coblocks/accordion-item --></div>
+<!-- /wp:table -->
+</div></details></div>
+<!-- /wp:coblocks/accordion-item -->
+</div>
 <!-- /wp:coblocks/accordion -->
 
 <!-- wp:paragraph {"className":"nps-faq-label"} -->
@@ -425,35 +500,40 @@
 <!-- /wp:paragraph -->
 
 <!-- wp:coblocks/accordion -->
-<div class="wp-block-coblocks-accordion"><!-- wp:coblocks/accordion-item {"title":"1. O que é a Reformulação do Plano Associativo?"} -->
-<div class="wp-block-coblocks-accordion-item"><details><summary class="wp-block-coblocks-accordion-item__title">1. O que é a Reformulação do Plano Associativo?</summary><div class="wp-block-coblocks-accordion-item__content"><!-- wp:paragraph -->
+<div class="wp-block-coblocks-accordion">
+<!-- wp:coblocks/accordion-item {"title":"1. O que é a Reformulação do Plano Associativo?"} -->
+<div class="wp-block-coblocks-accordion-item"><details><summary class="wp-block-coblocks-accordion-item__title">1. O que é a Reformulação do Plano Associativo?</summary><div class="wp-block-coblocks-accordion-item__content">
+<!-- wp:paragraph -->
 <p>É uma evolução no modelo de relacionamento do Ethos com suas associadas. Ela explicita o valor institucional do Instituto, amplia a autonomia das empresas na escolha de atividades e conecta a participação direta das associadas aos impactos previstos em nossa Teoria da Mudança (transformação ética, justa e sustentável do setor empresarial; redução das desigualdades e promoção da prosperidade econômica sustentável; e fortalecimento da democracia no Brasil).</p>
-<!-- /wp:paragraph --></div></details></div>
+<!-- /wp:paragraph -->
+</div></details></div>
 <!-- /wp:coblocks/accordion-item -->
-
 <!-- wp:coblocks/accordion-item {"title":"2. Como funcionam os créditos por faixa de atividade?"} -->
-<div class="wp-block-coblocks-accordion-item"><details><summary class="wp-block-coblocks-accordion-item__title">2. Como funcionam os créditos por faixa de atividade?</summary><div class="wp-block-coblocks-accordion-item__content"><!-- wp:paragraph -->
+<div class="wp-block-coblocks-accordion-item"><details><summary class="wp-block-coblocks-accordion-item__title">2. Como funcionam os créditos por faixa de atividade?</summary><div class="wp-block-coblocks-accordion-item__content">
+<!-- wp:paragraph -->
 <p>Cada categoria disponibiliza uma quantidade anual de créditos divididos nas faixas A, B e C. Na Faixa A (iniciativas estratégicas como GTs), 1 crédito equivale à adesão completa da empresa à iniciativa. Nas Faixas B e C (atividades formativas e encontros de diálogo), cada crédito equivale a 1 inscrição individual.</p>
-<!-- /wp:paragraph --></div></details></div>
+<!-- /wp:paragraph -->
+</div></details></div>
 <!-- /wp:coblocks/accordion-item -->
-
 <!-- wp:coblocks/accordion-item {"title":"3. Como será feita a transição para as empresas que já são associadas?"} -->
-<div class="wp-block-coblocks-accordion-item"><details><summary class="wp-block-coblocks-accordion-item__title">3. Como será feita a transição para as empresas que já são associadas?</summary><div class="wp-block-coblocks-accordion-item__content"><!-- wp:paragraph -->
+<div class="wp-block-coblocks-accordion-item"><details><summary class="wp-block-coblocks-accordion-item__title">3. Como será feita a transição para as empresas que já são associadas?</summary><div class="wp-block-coblocks-accordion-item__content">
+<!-- wp:paragraph -->
 <p>As condições contratuais atuais seguem válidas até dezembro de 2026. A partir de janeiro de 2027, no momento da renovação anual da associação, a empresa fará a escolha formal de sua nova categoria. Durante o período de transição pré-renovação em 2027, haverá uma correspondência direta para garantir acesso imediato às atividades (Conexão → Ethos Agir; Essencial → Ethos Avançar; Vivência → Ethos Transformar).</p>
-<!-- /wp:paragraph --></div></details></div>
+<!-- /wp:paragraph -->
+</div></details></div>
 <!-- /wp:coblocks/accordion-item -->
-
 <!-- wp:coblocks/accordion-item {"title":"4. O Diagnóstico Simplificado me obriga a contratar uma categoria específica?"} -->
-<div class="wp-block-coblocks-accordion-item"><details><summary class="wp-block-coblocks-accordion-item__title">4. O Diagnóstico Simplificado me obriga a contratar uma categoria específica?</summary><div class="wp-block-coblocks-accordion-item__content"><!-- wp:paragraph -->
+<div class="wp-block-coblocks-accordion-item"><details><summary class="wp-block-coblocks-accordion-item__title">4. O Diagnóstico Simplificado me obriga a contratar uma categoria específica?</summary><div class="wp-block-coblocks-accordion-item__content">
+<!-- wp:paragraph -->
 <p>Não. O diagnóstico indica o nível de maturidade (Consciência, Consistência ou Influência) apenas para sugerir caminhos e atividades mais alinhadas ao momento da sua empresa. A escolha da categoria e das iniciativas permanece totalmente livre.</p>
-<!-- /wp:paragraph --></div></details></div>
-<!-- /wp:coblocks/accordion-item --></div>
+<!-- /wp:paragraph -->
+</div></details></div>
+<!-- /wp:coblocks/accordion-item -->
+</div>
 <!-- /wp:coblocks/accordion -->
 
 <!-- wp:group {"className":"nps-cta"} -->
-<div class="wp-block-group nps-cta">
-
-<!-- wp:heading {"level":2} -->
+<div class="wp-block-group nps-cta"><!-- wp:heading -->
 <h2 class="wp-block-heading"><strong><strong>Conecte sua organização a este movimento de transformação</strong></strong></h2>
 <!-- /wp:heading -->
 
@@ -463,13 +543,11 @@
 
 <!-- wp:buttons {"layout":{"type":"flex","justifyContent":"center"}} -->
 <div class="wp-block-buttons"><!-- wp:button {"backgroundColor":"contrast","textColor":"base","className":"is-style-fill","style":{"border":{"radius":"26px"},"elements":{"link":{"color":{"text":"var:preset|color|base"}}}},"fontSize":"small"} -->
-<div class="wp-block-button is-style-fill"><a class="wp-block-button__link has-base-color has-contrast-background-color has-text-color has-background has-link-color has-small-font-size has-custom-font-size wp-element-button" href="#" style="border-radius:26px">FALE COM A EQUIPE DE RELACIONAMENTO </a></div>
+<div class="wp-block-button has-custom-font-size is-style-fill has-small-font-size"><a class="wp-block-button__link has-base-color has-contrast-background-color has-text-color has-background has-link-color wp-element-button" href="#" style="border-radius:26px">FALE COM A EQUIPE DE RELACIONAMENTO </a></div>
 <!-- /wp:button --></div>
 <!-- /wp:buttons -->
 
-<!-- wp:paragraph {"style":{"typography":{"textAlign":"center"}}} -->
+<!-- wp:paragraph {"className":"has-text-align-center","style":{"typography":{"textAlign":"center"}}} -->
 <p class="has-text-align-center"><strong>E-mail de Atendimento:</strong> <a href="mailto:atendimento@ethos.org.br">atendimento@ethos.org.br</a></p>
-<!-- /wp:paragraph -->
-
-</div>
+<!-- /wp:paragraph --></div>
 <!-- /wp:group -->

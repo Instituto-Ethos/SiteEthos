@@ -44,7 +44,7 @@
             font-size: $font-size--x-large;
             font-weight: $font-weight--bold;
             line-height: $line-height--normal;
-            margin: calc($margin--large * 1.5) 0 $margin--medium;
+            margin: calc($margin--large * 2) 0 calc($margin--medium * 1.5);
             text-wrap: initial;
 
             &::after {
@@ -58,7 +58,7 @@
             }
 
             @include mobile {
-                margin: $margin--large 0 $gap--medium;
+                margin: calc($margin--large * 1.25) 0 calc($margin--medium * 1.5);
             }
         }
 
@@ -68,10 +68,11 @@
         > .wp-block-group.nps-box {
             background-color: $color--primary-light;
             border-radius: $border-radius--medium;
-            margin: $margin--large 0;
+            margin: calc($margin--large * 1.25) 0 $margin--large;
             padding: $padding--large;
 
             @include mobile {
+                margin: $margin--large 0;
                 padding: $padding--medium;
             }
 
@@ -131,11 +132,11 @@
         //    Shared card skin; icons injected via SCSS below.
         // ------------------------------------------------------------
         .nps-categorias {
-            margin-top: $margin--large;
+            margin-top: calc($margin--large * 1.25);
         }
 
         .nps-base-grid {
-            margin-top: $margin--large;
+            margin-top: calc($margin--large * 1.25);
         }
 
         // Second base-comum row: two cards, same width as the row above, centered
@@ -160,7 +161,9 @@
                 width: 100%;
 
                 .card__header {
-                    background-color: transparent;
+                    // !important overrides the canonical inline background that the
+                    // hacklabr/card-header save() emits from its default attributes
+                    background-color: transparent !important;
                     border-radius: $border-radius--medium $border-radius--medium 0 0;
                     padding: $padding--large $padding--medium $padding--small;
                     text-align: center;
@@ -193,7 +196,9 @@
                 }
 
                 .card__body {
-                    background-color: transparent;
+                    // !important overrides the canonical inline background that the
+                    // hacklabr/card-body save() emits from its default attributes
+                    background-color: transparent !important;
                     border-radius: 0 0 $border-radius--medium $border-radius--medium;
                     color: $color--low-pure;
                     flex-grow: 1;
@@ -264,7 +269,7 @@
             gap: $gap--large;
             grid-template-columns: repeat(3, 1fr);
             list-style: none;
-            margin: $margin--large 0;
+            margin: calc($margin--large * 1.25) 0 $margin--large;
             padding: 0;
 
             @include tablet {
@@ -338,7 +343,7 @@
         //    Horizontal on desktop, vertical on mobile.
         // ------------------------------------------------------------
         > .wp-block-group.nps-timeline {
-            margin: $margin--large 0 calc($margin--large * 1.5);
+            margin: calc($margin--large * 1.25) 0 calc($margin--large * 1.5);
 
             ul.nps-timeline__list {
                 counter-reset: nps-timeline;
@@ -432,12 +437,12 @@
             font-size: $font-size--small;
             font-weight: $font-weight--bold;
             letter-spacing: 0.08em;
-            margin: $margin--large 0 0;
+            margin: calc($margin--large * 1.25) 0 0;
             text-transform: uppercase;
         }
 
         .wp-block-coblocks-accordion {
-            margin-top: $gap--medium;
+            margin-top: calc($gap--medium * 1.5);
 
             .wp-block-coblocks-accordion-item:first-child {
                 border-radius: $border-radius--medium $border-radius--medium 0 0 !important;
@@ -510,19 +515,79 @@
         //     the hide-mobile approach; content stays accessible).
         //     Border color restored from the former _post-content
         //     patch: white borders to match the theme table skin.
+        //     Column widths: the blocks use auto table layout (the
+        //     browser sizes columns by content); fixed layout gives
+        //     control — the credits column (4th) of the faixas table
+        //     is narrower so its text wraps evenly, and the category
+        //     columns of the comparativa table are even.
+        //     Header alignment: the theme override forces right;
+        //     restore the markup intent (first column left, others
+        //     centered) so headers match their body cells.
         // ------------------------------------------------------------
         .wp-block-table {
+            // breathing room between the intro paragraph and the table
+            margin-top: $margin--large;
+
             table {
                 border-color: $color--high-pure;
             }
 
+            thead th {
+                text-align: center;
+
+                &:first-child {
+                    text-align: left;
+                }
+            }
+
             @include mobile {
+                // must exceed the paragraph's bottom margin (they collapse)
+                margin-top: calc($margin--medium * 1.5);
                 overflow-x: auto;
                 -webkit-overflow-scrolling: touch;
 
                 table {
                     min-width: 48rem;
                 }
+            }
+        }
+
+        .nps-table-faixas table {
+            table-layout: fixed;
+
+            th,
+            td {
+                &:nth-child(1) { width: 15%; }
+                &:nth-child(2) { width: 33%; }
+                &:nth-child(3) { width: 25%; }
+                &:nth-child(4) { width: 27%; }
+            }
+        }
+
+        .nps-table-comparativa table {
+            table-layout: fixed;
+
+            th,
+            td {
+                &:nth-child(1) { width: 37%; }
+
+                &:nth-child(2),
+                &:nth-child(3),
+                &:nth-child(4) { width: 21%; }
+            }
+        }
+
+        // ------------------------------------------------------------
+        // 11. Responsivo — alignwide sections between the desktop
+        //     breakpoint and 1199px: the theme breaks them out of the
+        //     container with a fixed 75rem width, which cuts the
+        //     content off the screen edges (and adds a horizontal
+        //     scrollbar). Shrink them to the viewport with a 1rem
+        //     lateral breathing room instead.
+        // ------------------------------------------------------------
+        .alignwide {
+            @media (min-width: $break--desktop) and (max-width: calc(#{$break--desktop-large} - 1px)) {
+                width: calc(100vw - 2rem);
             }
         }
     }
