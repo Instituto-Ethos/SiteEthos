@@ -1,0 +1,523 @@
+// Page: Novo Plano de Associação (/novo-plano-de-associacao/)
+// Scoped by body class .page-novo-plano-de-associacao — no effect on other pages.
+// All icons are served from the theme assets folder via SCSS background-image,
+// so DEV/PROD updates never depend on the media library.
+
+.page-novo-plano-de-associacao {
+
+    .post-content {
+
+        // ------------------------------------------------------------
+        // 1. Hero (pullquote)
+        // ------------------------------------------------------------
+        > .wp-block-pullquote {
+            border-bottom: 3px solid $color--primary-pure;
+            margin: 0 0 $margin--large;
+            padding: 0 0 $padding--large !important;
+
+            blockquote {
+                margin: 0 auto;
+            }
+
+            p {
+                color: $color--secondary-dark;
+                font-family: $font-family--heading;
+                font-size: $font-size--x-large;
+                font-weight: $font-weight--bold;
+                line-height: $line-height--normal;
+                margin: 0 auto;
+                max-width: 50rem;
+                text-align: center;
+
+                @include mobile {
+                    font-size: $font-size--large;
+                }
+            }
+        }
+
+        // ------------------------------------------------------------
+        // 2. Section titles (converted h4 -> h2 in the block markup)
+        // ------------------------------------------------------------
+        > h2.nps-section-title {
+            color: $color--primary-dark;
+            font-family: $font-family--heading;
+            font-size: $font-size--x-large;
+            font-weight: $font-weight--bold;
+            line-height: $line-height--normal;
+            margin: calc($margin--large * 1.5) 0 $margin--medium;
+            text-wrap: initial;
+
+            &::after {
+                content: '';
+                display: block;
+                width: 3rem;
+                height: 4px;
+                border-radius: 2px;
+                background-color: $color--primary-pure;
+                margin-top: $gap--small;
+            }
+
+            @include mobile {
+                margin: $margin--large 0 $gap--medium;
+            }
+        }
+
+        // ------------------------------------------------------------
+        // 3. Blue boxes — "Para se Associar" steps and transition notice
+        // ------------------------------------------------------------
+        > .wp-block-group.nps-box {
+            background-color: $color--primary-light;
+            border-radius: $border-radius--medium;
+            margin: $margin--large 0;
+            padding: $padding--large;
+
+            @include mobile {
+                padding: $padding--medium;
+            }
+
+            > h4 {
+                color: $color--primary-dark;
+                font-family: $font-family--heading;
+                font-size: $font-size--large;
+                font-weight: $font-weight--bold;
+                margin: $margin--medium 0 $gap--small;
+            }
+
+            ul li {
+                font-size: $font-size--small;
+
+                &::marker {
+                    color: $color--primary-dark;
+                }
+            }
+        }
+
+        // Step rows: numbered badge + text
+        .nps-box > .wp-block-group {
+            align-items: flex-start;
+            gap: $gap--medium;
+
+            + .wp-block-group {
+                margin-top: $gap--medium;
+            }
+
+            p:not(.nps-step__number) {
+                font-size: $font-size--small;
+                margin: 0;
+                padding-top: 4px;
+            }
+        }
+
+        .nps-step__number {
+            align-items: center;
+            background-color: $color--primary-dark;
+            border-radius: 50%;
+            color: $color--high-pure;
+            display: flex;
+            flex: 0 0 3rem;
+            font-family: $font-family--heading;
+            font-size: $font-size--large;
+            font-weight: $font-weight--bold;
+            height: 3rem;
+            justify-content: center;
+            line-height: 1;
+            margin: 0;
+            width: 3rem;
+        }
+
+        // ------------------------------------------------------------
+        // 4. Category cards (Ethos Agir / Avancar / Transformar)
+        //    5. Base comum feature cards
+        //    Shared card skin; icons injected via SCSS below.
+        // ------------------------------------------------------------
+        .nps-categorias {
+            margin-top: $margin--large;
+        }
+
+        .nps-base-grid {
+            margin-top: $margin--large;
+        }
+
+        // Second base-comum row: two cards, same width as the row above, centered
+        .nps-base-grid--second {
+            justify-content: center;
+
+            > .wp-block-column {
+                flex: 0 1 calc((100% - 3rem) / 3);
+            }
+        }
+
+        .nps-categoria,
+        .nps-base-item {
+            display: flex;
+
+            .card {
+                background-color: $color--high-pure;
+                border: 2px solid $color--primary-light;
+                border-radius: $border-radius--medium;
+                display: flex;
+                flex-direction: column;
+                width: 100%;
+
+                .card__header {
+                    background-color: transparent;
+                    border-radius: $border-radius--medium $border-radius--medium 0 0;
+                    padding: $padding--large $padding--medium $padding--small;
+                    text-align: center;
+
+                    &::before {
+                        content: '';
+                        display: block;
+                        margin: 0 auto $gap--small;
+                        width: 3rem;
+                        height: 3rem;
+                        background-position: center;
+                        background-repeat: no-repeat;
+                        background-size: contain;
+                    }
+
+                    // flex group wrapping the title
+                    > .wp-block-group {
+                        justify-content: center;
+                    }
+
+                    h3 {
+                        color: $color--primary-dark;
+                        font-family: $font-family--heading;
+                        font-size: $font-size--x-large;
+                        font-weight: $font-weight--bold;
+                        line-height: $line-height--normal;
+                        margin: 0;
+                        text-align: center;
+                    }
+                }
+
+                .card__body {
+                    background-color: transparent;
+                    border-radius: 0 0 $border-radius--medium $border-radius--medium;
+                    color: $color--low-pure;
+                    flex-grow: 1;
+                    padding: $padding--small $padding--medium $padding--medium;
+
+                    > .wp-block-group + .wp-block-group {
+                        border-top: 1px solid $color--high-dark;
+                        padding-top: $gap--medium;
+                    }
+
+                    p {
+                        font-size: $font-size--small;
+                        margin: 0;
+
+                        strong {
+                            color: $color--primary-dark;
+                        }
+
+                        a {
+                            color: $color--primary-dark;
+                        }
+                    }
+                }
+            }
+        }
+
+        // Category icons — official concentric-circle language from production
+        // (1 circle = Agir, 2 = Avancar, 3 = Transformar)
+        .nps-categoria--agir .card__header::before {
+            background-image: url('#{$path--assets}/images/icon-plan-agir.svg');
+        }
+
+        .nps-categoria--avancar .card__header::before {
+            background-image: url('#{$path--assets}/images/icon-plan-avancar.svg');
+        }
+
+        .nps-categoria--transformar .card__header::before {
+            background-image: url('#{$path--assets}/images/icon-plan-transformar.svg');
+        }
+
+        // Base comum icons
+        .nps-base-item--identidade .card__header::before {
+            background-image: url('#{$path--assets}/images/icon-base-identidade.svg');
+        }
+
+        .nps-base-item--rede .card__header::before {
+            background-image: url('#{$path--assets}/images/icon-base-rede.svg');
+        }
+
+        .nps-base-item--ferramentas .card__header::before {
+            background-image: url('#{$path--assets}/images/icon-base-ferramentas.svg');
+        }
+
+        .nps-base-item--conhecimento .card__header::before {
+            background-image: url('#{$path--assets}/images/icon-base-conhecimento.svg');
+        }
+
+        .nps-base-item--mobilizacao .card__header::before {
+            background-image: url('#{$path--assets}/images/icon-base-mobilizacao.svg');
+        }
+
+        // ------------------------------------------------------------
+        // 6. Maturity levels — three progression cards
+        // ------------------------------------------------------------
+        ol.nps-maturidade {
+            counter-reset: nps-maturidade;
+            display: grid;
+            gap: $gap--large;
+            grid-template-columns: repeat(3, 1fr);
+            list-style: none;
+            margin: $margin--large 0;
+            padding: 0;
+
+            @include tablet {
+                grid-template-columns: 1fr;
+            }
+
+            li {
+                background-color: $color--high-pure;
+                border: 2px solid $color--primary-light;
+                border-radius: $border-radius--medium;
+                color: $color--low-pure;
+                counter-increment: nps-maturidade;
+                font-size: $font-size--small;
+                padding: $padding--medium;
+                position: relative;
+
+                &::before {
+                    content: counter(nps-maturidade);
+                    align-items: center;
+                    background-color: $color--primary-dark;
+                    border-radius: 50%;
+                    color: $color--high-pure;
+                    display: flex;
+                    font-family: $font-family--heading;
+                    font-size: $font-size--medium;
+                    font-weight: $font-weight--bold;
+                    height: 2rem;
+                    justify-content: center;
+                    line-height: 1;
+                    margin-bottom: $gap--small;
+                    width: 2rem;
+                }
+
+                // progression bar: 1/3, 2/3, 3/3 filled
+                &::after {
+                    content: '';
+                    display: block;
+                    height: 4px;
+                    border-radius: 2px;
+                    margin-top: $gap--medium;
+                }
+
+                strong {
+                    color: $color--primary-dark;
+                    display: block;
+                    font-family: $font-family--heading;
+                    font-weight: $font-weight--bold;
+                    margin-bottom: $gap--x-small;
+                }
+
+                &:nth-child(1)::after {
+                    background: linear-gradient(to right,
+                        $color--primary-pure 0 33.33%,
+                        $color--high-dark 33.33% 100%);
+                }
+
+                &:nth-child(2)::after {
+                    background: linear-gradient(to right,
+                        $color--primary-pure 0 66.66%,
+                        $color--high-dark 66.66% 100%);
+                }
+
+                &:nth-child(3)::after {
+                    background-color: $color--primary-pure;
+                }
+            }
+        }
+
+        // ------------------------------------------------------------
+        // 7. Cronograma — timeline
+        //    Horizontal on desktop, vertical on mobile.
+        // ------------------------------------------------------------
+        > .wp-block-group.nps-timeline {
+            margin: $margin--large 0 calc($margin--large * 1.5);
+
+            ul.nps-timeline__list {
+                counter-reset: nps-timeline;
+                display: grid;
+                gap: $gap--large;
+                grid-template-columns: repeat(3, 1fr);
+                list-style: none;
+                margin: $margin--large 0 0;
+                padding: 0;
+                position: relative;
+
+                &::before {
+                    content: '';
+                    position: absolute;
+                    top: calc(1.5rem - 1.5px);
+                    left: calc(100% / 6);
+                    width: calc(100% / 3 * 2);
+                    height: 3px;
+                    border-radius: 2px;
+                    background-color: $color--primary-pure;
+                }
+
+                @include tablet {
+                    gap: $gap--x-large;
+                    grid-template-columns: 1fr;
+
+                    &::before {
+                        height: calc(100% - 3rem);
+                        left: calc(1.5rem - 1.5px);
+                        top: 0;
+                        width: 3px;
+                    }
+                }
+            }
+
+            li {
+                color: $color--low-pure;
+                counter-increment: nps-timeline;
+                font-size: $font-size--small;
+                padding-top: calc(3rem + $gap--medium);
+                position: relative;
+                text-align: center;
+
+                &::before {
+                    content: counter(nps-timeline);
+                    align-items: center;
+                    background-color: $color--primary-dark;
+                    border-radius: 50%;
+                    color: $color--high-pure;
+                    display: flex;
+                    font-family: $font-family--heading;
+                    font-size: $font-size--large;
+                    font-weight: $font-weight--bold;
+                    height: 3rem;
+                    justify-content: center;
+                    left: calc(50% - 1.5rem);
+                    line-height: 1;
+                    position: absolute;
+                    top: 0;
+                    width: 3rem;
+                    z-index: 1;
+                }
+
+                strong {
+                    color: $color--primary-dark;
+                    display: block;
+                    font-family: $font-family--heading;
+                    font-size: $font-size--medium;
+                    font-weight: $font-weight--bold;
+                    margin-bottom: $gap--x-small;
+                }
+
+                @include tablet {
+                    padding-top: 0;
+                    padding-left: calc(3rem + $gap--medium);
+                    text-align: left;
+
+                    &::before {
+                        left: 0;
+                        top: 0;
+                    }
+                }
+            }
+        }
+
+        // ------------------------------------------------------------
+        // 8. FAQ — group labels and accordion polish
+        // ------------------------------------------------------------
+        > p.nps-faq-label {
+            color: $color--primary-pure;
+            font-size: $font-size--small;
+            font-weight: $font-weight--bold;
+            letter-spacing: 0.08em;
+            margin: $margin--large 0 0;
+            text-transform: uppercase;
+        }
+
+        .wp-block-coblocks-accordion {
+            margin-top: $gap--medium;
+
+            .wp-block-coblocks-accordion-item:first-child {
+                border-radius: $border-radius--medium $border-radius--medium 0 0 !important;
+            }
+
+            .wp-block-coblocks-accordion-item:last-child {
+                border-radius: 0 0 $border-radius--medium $border-radius--medium !important;
+            }
+
+            .wp-block-coblocks-accordion-item:only-child {
+                border-radius: $border-radius--medium !important;
+            }
+
+            summary.wp-block-coblocks-accordion-item__title {
+                transition: background-color $transition--default;
+                padding-right: 3rem;
+
+                &:hover {
+                    background-color: $color--high-light;
+                }
+            }
+
+            details[open] summary.wp-block-coblocks-accordion-item__title {
+                color: $color--primary-dark;
+            }
+        }
+
+        // ------------------------------------------------------------
+        // 9. Closing CTA banner
+        // ------------------------------------------------------------
+        > .wp-block-group.nps-cta {
+            background-color: $color--primary-dark;
+            border-radius: $border-radius--large;
+            color: $color--high-pure;
+            margin: calc($margin--large * 1.5) 0;
+            padding: calc($padding--large * 1.5) $padding--large;
+            text-align: center;
+
+            h2 {
+                color: $color--high-pure;
+                font-family: $font-family--heading;
+                font-size: $font-size--x-large;
+                font-weight: $font-weight--bold;
+                line-height: $line-height--normal;
+                margin: 0 0 $gap--medium;
+            }
+
+            p {
+                color: $color--high-pure;
+                font-size: $font-size--small;
+
+                a {
+                    color: $color--high-pure;
+                }
+            }
+
+            .wp-block-button__link {
+                background-color: $color--high-pure;
+                color: $color--primary-dark;
+
+                &:active,
+                &:hover {
+                    background-color: $color--primary-light;
+                }
+            }
+        }
+
+        // ------------------------------------------------------------
+        // 10. Tables — horizontal scroll on small screens (replaces
+        //     the hide-mobile approach; content stays accessible)
+        // ------------------------------------------------------------
+        .wp-block-table {
+            @include mobile {
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+
+                table {
+                    min-width: 48rem;
+                }
+            }
+        }
+    }
+}

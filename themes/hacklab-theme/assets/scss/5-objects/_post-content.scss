@@ -260,22 +260,6 @@
     }
 }
 
-.page-novo-plano-de-associacao{
-    #app{
-        .post-content{
-            h4{
-                text-wrap: initial;
-            }
-            .card__body{
-                border-radius: 0 0 32px 32px;
-            }
-            .wp-block-table table {
-                border-color: $color--high-pure;
-            }
-        }
-    }
-}
-
 .term-guias-tematicos {
     .tabs {
         margin-top: calc($margin--large * 2);

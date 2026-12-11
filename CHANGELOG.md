@@ -16,6 +16,18 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ## [Releases]
 
+## [v1.17.3] - 2026-12-11
+
+### Added
+
+- Reformulação visual da página Novo Plano de Associação (novo componente SCSS `6-components/_page-novo-plano.scss`, escopado em `.page-novo-plano-de-associacao`): grid da Base Comum redistribuído (3 + 2 centralizadas com larguras iguais), Cronograma como linha do tempo (horizontal no desktop, vertical no mobile), cards de categoria e Base Comum com ícones servidos do tema via SCSS (`assets/images/icon-plan-*.svg` e `icon-base-*.svg`, sem dependência da biblioteca de mídia), níveis de maturidade em cards com indicador de progressão, caixas de passos com badges numeradas, FAQ com rótulos de grupo e cantos arredondados, banner de CTA final e tabelas com rolagem horizontal no mobile (substitui `hide-mobile`); markup final versionado em `docs/page-content/novo-plano-de-associacao.html` para colar no editor de código em DEV/PROD (texto do conteúdo preservado integralmente, verificado programaticamente)
+
+## [v1.17.2] - 2026-12-11
+
+### Changed
+
+- Estilo inicial da página do novo plano de associação (patch em `_post-content.scss`; absorvido pela v1.17.3 no componente dedicado)
+
 ## [v1.17.1] - 2026-12-10
 
 ### Changed
