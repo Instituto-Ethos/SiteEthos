@@ -63,7 +63,9 @@
         }
 
         // ------------------------------------------------------------
-        // 3. Blue boxes — "Para se Associar" steps and transition notice
+        // 3. "Para se Associar" — steps as an alignwide grid of four
+        //    blue cards (badge on top, text below); the transition
+        //    notice below keeps the classic blue box.
         // ------------------------------------------------------------
         > .wp-block-group.nps-box {
             background-color: $color--primary-light;
@@ -93,19 +95,48 @@
             }
         }
 
-        // Step rows: numbered badge + text
-        .nps-box > .wp-block-group {
-            align-items: flex-start;
-            gap: $gap--medium;
+        // Steps grid: transparent alignwide container, four cards with
+        // the blue background of the former box, reoriented to column
+        // (number above, text below) by CSS — markup untouched.
+        // Equal heights: grid stretch + 1fr rows; content packed from
+        // the top so badges and texts align across all cards.
+        > .wp-block-group.nps-steps {
+            align-items: stretch;
+            display: grid;
+            gap: $gap--large;
+            grid-auto-rows: 1fr;
+            grid-template-columns: repeat(2, 1fr);
+            margin: calc($margin--large * 1.25) 0 $margin--large;
 
-            + .wp-block-group {
-                margin-top: $gap--medium;
+            @include desktop-large {
+                grid-template-columns: repeat(4, 1fr);
             }
 
-            p:not(.nps-step__number) {
-                font-size: $font-size--small;
+            @include mobile {
+                gap: $gap--medium;
+                grid-template-columns: 1fr;
+            }
+
+            > .wp-block-group {
+                // zero the WP flow-layout child margins (24px top on
+                // every child but the first) — the grid gap handles spacing
+                align-items: center;
+                background-color: $color--primary-light;
+                border-radius: $border-radius--medium;
+                flex-direction: column;
+                gap: $gap--small;
+                justify-content: flex-start;
                 margin: 0;
-                padding-top: 4px;
+                padding: $padding--medium;
+                text-align: center;
+
+                p:not(.nps-step__number) {
+                    // direct on the <p>: beats the has-text-align-left class
+                    // that step 3 carries from the original markup
+                    font-size: $font-size--small;
+                    margin: 0;
+                    text-align: center;
+                }
             }
         }
 
@@ -258,6 +289,12 @@
 
         .nps-base-item--mobilizacao .card__header::before {
             background-image: url('#{$path--assets}/images/icon-base-mobilizacao.svg');
+        }
+
+        // Base comum: centered body texts (PO request) — the category cards
+        // keep their left-aligned Foco/Indicado/Vínculo list
+        .nps-base-item .card__body p {
+            text-align: center;
         }
 
         // ------------------------------------------------------------
@@ -611,10 +648,11 @@
             }
         }
 
-        // Inside the steps/transition boxes (light blue background) the blue
-        // link color loses contrast: keep the underline, restore the text
-        // color (black) that the links had before.
-        .nps-box p a {
+        // Inside the steps cards and the transition box (light blue
+        // background) the blue link color loses contrast: keep the
+        // underline, restore the text color (black) the links had before.
+        .nps-box p a,
+        .nps-steps p a {
             color: inherit;
 
             &:active,
