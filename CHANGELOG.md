@@ -16,6 +16,12 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ## [Releases]
 
+## [v1.17.2] - 2026-12-14
+
+### Changed
+
+- Identificação de contato na inscrição em eventos na ordem CPF → e-mail + nome exato normalizado → somente e-mail; removida a similaridade de nome (Levenshtein), mantido o `modifiedon` mais recente como desempate e preservada a proteção contra CPF divergente; CNPJ permanece restrito à verificação da organização/associação
+
 ## [v1.17.1] - 2026-12-10
 
 ### Changed

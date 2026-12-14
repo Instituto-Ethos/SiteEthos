@@ -27,6 +27,14 @@ Referência dos fluxos de inscrição conforme implementado (09/12/2026): as reg
    - CPF → contato no CRM (`fut_st_cpf` → `parentcustomerid`) → organização local.
 3. **Deslogada não identificável**: tratada como público geral.
 
+Na criação da inscrição, quando ainda não há contato vinculado ao usuário WP, `resolve_registration_contact()` seleciona a pessoa no CRM nesta ordem efetiva:
+
+1. **CPF**, com ou sem máscara; em duplicidade, vence o `modifiedon` mais recente;
+2. **E-mail + nome exato normalizado** (acentos, caixa e espaços são ignorados);
+3. **Somente e-mail**, sem similaridade de nome; vence o `modifiedon` mais recente.
+
+O caminho por e-mail aceita apenas contatos sem CPF: um contato com CPF divergente é descartado tanto pelo filtro da consulta quanto pela defesa em `resolve_registration_contact()`. **CNPJ não participa da seleção da pessoa**; ele pertence à verificação da organização/associação, incluindo vínculo, vigência e saldo.
+
 CNPJ/CPF do formulário são autodeclarados: **só bloqueiam, nunca liberam** crédito, desconto ou cobertura.
 
 ## 3. Ordem dos porteiros (gates)

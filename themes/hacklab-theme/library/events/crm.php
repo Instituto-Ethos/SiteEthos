@@ -372,7 +372,7 @@ function normalize_registration_discount_type (string $type): string {
  * A consulta (or-group aninhado) já filtra a elegibilidade: match por CPF
  * (com ou sem máscara) ou e-mail pertencente a contato SEM CPF. A decisão
  * final é determinística e registrada no log:
- *   CPF > e-mail + nome exato > e-mail + menor Levenshtein > modifiedon desc
+ *   CPF > exact email + name > email > modifiedon desc
  */
 
 function normalize_contact_name (string $name): string {
@@ -483,17 +483,11 @@ function resolve_registration_contact (?EntityCollection $candidates, array $par
             }
         }
 
-        usort($email_matches, function (array $a, array $b) use ($form_name): int {
-            $distance_a = levenshtein(normalize_contact_name($a['fullname']), $form_name);
-            $distance_b = levenshtein(normalize_contact_name($b['fullname']), $form_name);
-
-            return [$distance_a, $b['modified_ts']] <=> [$distance_b, $a['modified_ts']];
-        });
+        usort($email_matches, fn (array $a, array $b): int => $b['modified_ts'] <=> $a['modified_ts']);
 
         $best = $email_matches[0];
-        $distance = levenshtein(normalize_contact_name($best['fullname']), $form_name);
 
-        do_action('ethos_crm:log', "R4: contato resolvido por e-mail + nome aproximado (email-levenshtein d={$distance}): {$best['id']}", 'debug');
+        do_action('ethos_crm:log', "R4: contact resolved by email with modifiedon desc tie-breaker (email-match): {$best['id']}", 'debug');
 
         return $best;
     }
