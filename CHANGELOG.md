@@ -16,11 +16,29 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ## [Releases]
 
-## [v1.17.2] - 2026-12-14
+## [v1.17.7] - 2026-12-14
 
 ### Changed
 
 - Identificação de contato na inscrição em eventos na ordem CPF → e-mail + nome exato normalizado → somente e-mail; removida a similaridade de nome (Levenshtein), mantido o `modifiedon` mais recente como desempate e preservada a proteção contra CPF divergente; CNPJ permanece restrito à verificação da organização/associação
+
+## [v1.17.5] - 2026-12-11
+
+### Changed
+
+- Página Novo Plano de Associação, refinamentos pós-v1.17.4 (mesmo componente `_page-novo-plano.scss`): borda branca das tabelas restaurada (ajuste que existia no antigo patch do `_post-content.scss`); seções `alignwide` com `width: calc(100vw - 2rem)` entre 768 e 1199px — antes tinham largura fixa de 1200px e ficavam cortadas/coladas nas laterais; markup dos blocos levado à forma canônica do editor (comentários com `--` escapado, wrappers dos cards conforme o `save()` dos blocos hacklabr, classes do botão normalizadas) — elimina os avisos "conteúdo inesperado ou inválido"; tabelas com `table-layout: fixed` (colunas controladas por CSS: 4ª coluna da tabela de faixas mais estreita, colunas de categoria iguais na comparativa), cabeçalhos alinhados com o corpo e `<br>` solto do primeiro cabeçalho removido; pass de espaçamento (seções 64px, blocos 40px, texto→tabela 32px no desktop; 40/24px no mobile); linha do tempo do cronograma em largura `alignwide` no desktop; links dentro dos parágrafos com sublinhado e cor própria (`primary-dark`, hover `primary-pure`) — o tema remove o sublinhado e herda a cor do texto, deixando links de conteúdo indistinguíveis do texto corrido. Markup de entrega atualizado em `docs/page-content/novo-plano-de-associacao.html` (colar no editor de código por ambiente).
+
+## [v1.17.3] - 2026-12-11
+
+### Added
+
+- Reformulação visual da página Novo Plano de Associação (novo componente SCSS `6-components/_page-novo-plano.scss`, escopado em `.page-novo-plano-de-associacao`): grid da Base Comum redistribuído (3 + 2 centralizadas com larguras iguais), Cronograma como linha do tempo (horizontal no desktop, vertical no mobile), cards de categoria e Base Comum com ícones servidos do tema via SCSS (`assets/images/icon-plan-*.svg` e `icon-base-*.svg`, sem dependência da biblioteca de mídia), níveis de maturidade em cards com indicador de progressão, caixas de passos com badges numeradas, FAQ com rótulos de grupo e cantos arredondados, banner de CTA final e tabelas com rolagem horizontal no mobile (substitui `hide-mobile`); markup final versionado em `docs/page-content/novo-plano-de-associacao.html` para colar no editor de código em DEV/PROD (texto do conteúdo preservado integralmente, verificado programaticamente)
+
+## [v1.17.2] - 2026-12-11
+
+### Changed
+
+- Estilo inicial da página do novo plano de associação (patch em `_post-content.scss`; absorvido pela v1.17.3 no componente dedicado)
 
 ## [v1.17.1] - 2026-12-10
 
