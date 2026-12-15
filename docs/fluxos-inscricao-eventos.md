@@ -20,8 +20,8 @@ Referência dos fluxos de inscrição conforme implementado (09/12/2026): as reg
 ## 2. Como o site identifica quem está se inscrevendo
 
 1. **Logada**: usuário WP → organização (`_pmpro_group`) → CNPJ → saldo/parceria.
-2. **Deslogada - identificada pelo formulário** (só afeta bloqueios, nunca
-   benefícios):
+2. **Deslogada - identificada pelo formulário** (em regra, afeta bloqueios;
+   há exceção específica para cobertura por crédito, detalhada abaixo):
    - CNPJ declarado no formulário → saldo direto;
    - CPF → usuário WP espelhado (meta `cpf`) → organização;
    - CPF → contato no CRM (`fut_st_cpf` → `parentcustomerid`) → organização local.
@@ -35,7 +35,7 @@ Na criação da inscrição, quando ainda não há contato vinculado ao usuário
 
 O caminho por e-mail aceita apenas contatos sem CPF: um contato com CPF divergente é descartado tanto pelo filtro da consulta quanto pela defesa em `resolve_registration_contact()`. **CNPJ não participa da seleção da pessoa**; ele pertence à verificação da organização/associação, incluindo vínculo, vigência e saldo.
 
-CNPJ/CPF do formulário são autodeclarados: **só bloqueiam, nunca liberam** crédito, desconto ou cobertura.
+CNPJ/CPF do formulário são autodeclarados e, em regra, **só bloqueiam, nunca liberam** benefícios. A exceção aprovada é a cobertura por crédito em evento **pago, consumir=Sim e com faixa**: quando há match com a empresa, parceria vigente e saldo na faixa, a inscrição do visitante nasce `Pago` + `CREDITO`, com parceria e sem checkout. Sem saldo ou sem match, o fluxo atual é preservado. Essa exceção **não libera desconto do plano nem demais benefícios** para visitantes.
 
 ## 3. Ordem dos porteiros (gates)
 
@@ -130,3 +130,21 @@ Fluxo aberto a todos: sucesso sem exigência de saldo/vigência, sem transação
 | Faixa + consumir do projeto | 12h (`hacklabr/composicao_plano_cache_ttl`) |
 | Contagem de vagas | 2min (stale de 1h em degradação) |
 | Contato CRM por CPF | 6h (compartilhado com a criação) |
+
+## 9. Diagnóstico (debug on-demand)
+
+Sem logs permanentes em page view — para investigar "por que o aviso/bloqueio
+(não) apareceu?", rodar no pod/staging (padrão heredoc + `wp eval-file`):
+
+```bash
+POST_ID=185134 CNPJ=88882222000100 wp eval-file dev-scripts/diag-gate-inscricao.php --allow-root
+# ou SLUG=evento-teste-faixa-b-i4d-pago CNPJ=88.882.222/0001-51 ...
+```
+
+Imprime, por evento × usuárias da organização: o projeto (faixa + switch
+`consumir`), a associação (parceria/vigência/saldos por faixa), o desconto do
+plano, os vereditos dos gates e se o aviso de créditos esgotados renderizaria
+(lógica idêntica ao render). As causas comuns que ele revela: plugin Dynamics
+< 0.16.0 (`credito NULL` — fail-open), `consome=false`/sem faixa, saldo na
+faixa > 0 (sem aviso, o submit cobre por crédito), vigência encerrada ou
+`association NULL` (sem vínculo/API fora).

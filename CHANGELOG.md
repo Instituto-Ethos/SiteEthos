@@ -16,6 +16,12 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ## [Releases]
 
+## [v1.17.8] - 2026-12-14
+
+### Changed
+
+- Cobertura por cr�dito em eventos pagos com `consome=Sim`: visitantes identificados pelo CNPJ/CPF do formul�rio, com parceria vigente e saldo na faixa, passam a seguir como `Pago` + `CREDITO` + parceria, sem checkout e sem campos financeiros; associa��o da usu�ria logada mant�m preced�ncia, cache � segregado por usu�rio/evento/par�metros e novo log registra a decis�o sem CPF, CNPJ, identidades, GUIDs ou valores monet�rios
+
 ## [v1.17.7] - 2026-12-14
 
 ### Changed

@@ -520,6 +520,37 @@ function get_batch_query_entities (Dynamics_Batch_Builder $batch, Dynamics_Batch
 }
 
 /**
+ * Build a diagnostic message without identity, GUID, or monetary values.
+ */
+function format_event_credit_registration_log (
+    string $source,
+    string $faixa,
+    bool $has_partnership,
+    bool $covered_by_credits,
+    string $discount_type,
+    array $attributes
+): string {
+    $source = in_array($source, ['user', 'form', 'none'], true) ? $source : 'none';
+    $faixa = preg_replace('/[^A-Za-z0-9_-]/', '', $faixa) ?: 'unknown';
+    $discount_type = preg_replace('/[^A-Za-z0-9_-]/', '', $discount_type) ?: 'none';
+
+    $financial_fields = array_values(array_intersect(
+        ['fut_mon_precocheio', 'fut_mon_valorpago', 'fut_mon_desconto'],
+        array_keys($attributes)
+    ));
+
+    return sprintf(
+        'Event credit registration: source=%s; faixa=%s; partnership=%s; covered=%s; discount=%s; financial_fields=%s',
+        $source,
+        $faixa,
+        $has_partnership ? 'yes' : 'no',
+        $covered_by_credits ? 'yes' : 'no',
+        $discount_type,
+        !empty($financial_fields) ? implode(',', $financial_fields) : 'none'
+    );
+}
+
+/**
  * --------------------------------------------------------------------------
  * Fluxo de inscrição
  * --------------------------------------------------------------------------
@@ -783,17 +814,14 @@ function create_registration (int $post_id, array $params) {
     $courtesy_type = get_courtesy_type($post_id, $contact_uuid, $account_id);
 
     /*
-     * Novo modelo de créditos: inscrição de associada coberta pelo saldo da
-     * parceria — o DEV-0007 do CRM consome 1 crédito da faixa
-     * automaticamente na criação da participante (o site NÃO chama
-     * i4d_CriarTransacao). O contexto é o mesmo do gate (já resolvido na
-     * entrada do formulário, cache estático do request). Exige saldo na
-     * faixa: desde a Fase 2 a falta de crédito não bloqueia — sem saldo a
-     * inscrição segue para o checkout (com desconto do plano quando
-     * houver), nunca nasce como Pago/CREDITO sem crédito a consumir.
+     * DEV-0007 consumes one tier credit automatically when the participant
+     * is created; the site never calls i4d_CriarTransacao. The logged user's
+     * association takes precedence, then the submitted CNPJ/CPF may identify
+     * a partnership for this paid credit-consuming event. Without tier
+     * balance, checkout remains the fallback and Pago/CREDITO is never used.
      */
     $balance_context = function_exists('hacklabr\get_event_balance_context')
-        ? \hacklabr\get_event_balance_context($post_id)
+        ? \hacklabr\get_event_balance_context($post_id, $params)
         : null;
     $covered_by_credits = (null !== $balance_context && !empty($balance_context['parceria_id']) && !empty($balance_context['saldo_na_faixa']));
 
@@ -1016,6 +1044,31 @@ function create_registration (int $post_id, array $params) {
 
     if (!empty($params['acessibilidade'])) {
         $attibutes['fut_txt_necessidades_especiais'] = trim($params['acessibilidade']);
+    }
+
+    if ($paid_event && function_exists('hacklabr\get_event_project_credit_data')) {
+        $credit_data = \hacklabr\get_event_project_credit_data($post_id);
+
+        if (!empty($credit_data['consome']) && !empty($credit_data['faixa'])) {
+            $association_resolution = function_exists('hacklabr\resolve_event_credit_association')
+                ? \hacklabr\resolve_event_credit_association($params)
+                : ['association' => null, 'source' => 'none'];
+            $association = $association_resolution['association'];
+            $has_partnership = !empty($balance_context['parceria_id']) || !empty($association['parceria_id']);
+
+            do_action(
+                'ethos_crm:log',
+                format_event_credit_registration_log(
+                    (string) ($balance_context['source'] ?? $association_resolution['source']),
+                    (string) $credit_data['faixa'],
+                    $has_partnership,
+                    $covered_by_credits,
+                    (string) ($attibutes['fut_txt_tipodedesconto'] ?? ''),
+                    $attibutes
+                ),
+                'debug'
+            );
+        }
     }
 
     try {

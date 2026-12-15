@@ -483,9 +483,9 @@ function get_user_association_context ( bool $fresh = false ): ?array {
  * 3. CPF do formulário → contato no CRM (fut_st_cpf, sem usuária WP) → conta pai (parentcustomerid) → organização local da conta → CNPJ.
  *    Mesma query de contato do get_registration_contact — o cache compartilhado evita roundtrip duplicado na criação.
  *
- * IMPORTANTE: o contexto do formulário SÓ bloqueia (vigência encerrada) — nunca libera crédito ou desconto. A cobertura por crédito segue
- * exigindo usuária logada com organização (get_event_balance_context) e o desconto do plano segue resolvido pela usuária logada
- * (get_association_discount_rate). CNPJ/CPF do formulário são autodeclarados — fonte de bloqueio, nunca de benefício.
+ * IMPORTANT: form data generally only restricts registration (expired partnership or insufficient balance). The approved exception is
+ * credit coverage for a paid event whose project consumes credits: a form match with an active partnership and balance in the event tier
+ * may produce Pago/CREDITO without login. Plan discounts and all other benefits still require the existing logged-user resolution.
  *
  * Resolve uma vez por request (cache estático por fingerprint dos params + modo).
  */
@@ -566,44 +566,82 @@ function get_form_association_context ( array $params, bool $fresh = false ): ?a
 }
 
 /**
- * Contexto do novo modelo de créditos para a inscrição em evento pago
- * (mesma resolução do gate RQ-0004, reutilizada pela criação da
- * participante em events/crm.php).
+ * Resolve the association used by paid-event credit coverage.
  *
- * Retorna não-null quando o novo modelo se aplica: evento pago + usuário
- * logado com parceria/saldos no CRM + evento classificado por faixa.
- * Casos sem dados do novo modelo (visitante, membro legado, evento sem
- * faixa, API fora do ar) → null → fluxo atual.
+ * The logged user takes precedence. When no user association exists, the
+ * submitted CNPJ/CPF may identify the organization through the same form
+ * resolver used by the membership gate. The source is exposed for safe
+ * diagnostics without repeating a CRM request.
  *
- * O boolean saldo_na_faixa separa "contexto existe" de "há crédito na
- * faixa": desde a Fase 2 (desconto da associação em eventos pagos) a falta
- * de saldo NÃO bloqueia — a inscrição segue para o checkout, com desconto
- * do plano quando houver; com saldo, a inscrição nasce coberta por
- * crédito (Pago/CREDITO) e sem checkout.
+ * Results, including null associations, are cached per current user and
+ * submitted-params fingerprint for the duration of the request.
  *
- * Resolve UMA vez por request (cache estático): o gate valida na entrada
- * do formulário e a criação da participante reusa o mesmo saldo/parceria.
+ * @return array{association: array|null, source: string}
  */
-function get_event_balance_context ( int $post_id ): ?array {
+function resolve_event_credit_association ( array $params ): array {
     static $resolved = [];
 
-    if ( isset( $resolved[ $post_id ] ) ) {
-        return $resolved[ $post_id ];
+    $cache_key = get_current_user_id() . ':' . sha1( serialize( $params ) );
+
+    if ( array_key_exists( $cache_key, $resolved ) ) {
+        return $resolved[ $cache_key ];
+    }
+
+    $association = get_user_association_context( true );
+    $source = 'user';
+
+    if ( null === $association ) {
+        $association = get_form_association_context( $params, true );
+        $source = null !== $association ? 'form' : 'none';
+    }
+
+    $resolved[ $cache_key ] = [
+        'association' => $association,
+        'source'      => $source,
+    ];
+
+    return $resolved[ $cache_key ];
+}
+
+/**
+ * Resolve the credit context for registration in a paid event.
+ *
+ * A non-null context requires a paid event, a project that consumes credits
+ * with a tier, and an association with balance data. The association comes
+ * from the logged user first and, when absent, from the submitted form.
+ * Missing model data still returns null and preserves the existing flow.
+ *
+ * The saldo_na_faixa boolean separates an existing context from available
+ * credit: without balance the paid registration proceeds to checkout; with
+ * balance it is created as Pago/CREDITO, linked to the partnership, without
+ * checkout. This form-identified coverage is the only new visitor benefit;
+ * plan discounts and other benefits keep their existing rules.
+ *
+ * Results are cached per current user, event, and params fingerprint so an
+ * earlier call without form data cannot mask a later call with CNPJ/CPF.
+ */
+function get_event_balance_context ( int $post_id, array $params = [] ): ?array {
+    static $resolved = [];
+
+    $cache_key = get_current_user_id() . ':' . $post_id . ':' . sha1( serialize( $params ) );
+
+    if ( array_key_exists( $cache_key, $resolved ) ) {
+        return $resolved[ $cache_key ];
     }
 
     $context = null;
 
     if ( is_paid_event( $post_id ) ) {
         /*
-         * Cobertura por crédito somente em projeto que declara "consumir
-         * créditos" (i4d_consumircreditos) com faixa: o DEV-0007 debita 1
-         * crédito na cobertura — atividade fora do universo (consumir=não)
-         * segue para o checkout, mesmo tendo faixa.
+         * Credit coverage applies only when the project declares credit
+         * consumption (i4d_consumircreditos) and has a tier. DEV-0007 debits
+         * one credit on coverage; other projects proceed to checkout.
          */
         $credito = get_event_project_credit_data( $post_id );
 
         if ( ! empty( $credito['consome'] ) && ! empty( $credito['faixa'] ) ) {
-            $association = get_user_association_context( true );
+            $resolution = resolve_event_credit_association( $params );
+            $association = $resolution['association'];
 
             if ( null !== $association && $association['tem_saldos'] ) {
                 $context = [
@@ -613,12 +651,13 @@ function get_event_balance_context ( int $post_id ): ?array {
                     'faixa'           => $credito['faixa'],
                     'saldo_na_faixa'  => \hacklabr\tem_saldo_na_faixa( $association['saldo'], $credito['faixa'] ),
                     'parceria_id'     => $association['parceria_id'],
+                    'source'          => $resolution['source'],
                 ];
             }
         }
     }
 
-    $resolved[ $post_id ] = $context;
+    $resolved[ $cache_key ] = $context;
 
     return $context;
 }
@@ -788,12 +827,12 @@ function check_event_exclusivity_availability ( int $post_id ): ?string {
  * inscrição nasce coberta por crédito (Pago/CREDITO, sem checkout —
  * events/crm.php).
  *
- * Pessoas DESLOGADAS também são barradas no submit ($params do
- * formulário): o gate resolve a parceria pelo CNPJ declarado no form
- * ou pelo CPF → usuária WP espelhada / contato no CRM
- * (get_form_association_context) — só para bloquear, nunca para
- * liberar crédito/desconto. O render proativo não as identifica
- * (fail-open até o submit).
+ * Visitors are also checked on submit through the submitted CNPJ or CPF
+ * (get_form_association_context). Form identification still only restricts
+ * registration, except for the approved paid-event credit coverage when the
+ * project consumes credits and the matched partnership has tier balance.
+ * It never unlocks plan discounts or other benefits. Proactive rendering
+ * does not identify visitors (fail-open until submit).
  *
  * Roda no submit (com bypass do cache de saldo — $fresh=true) e
  * proativamente na renderização do formulário (cache curto —
