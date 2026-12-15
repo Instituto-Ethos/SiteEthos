@@ -5,4 +5,4 @@
 - platform: github
 - host: github.com
 - project: Instituto-Ethos/SiteEthos
-- setup-verified: 1.5.0
+- setup-verified: 1.6.0
