@@ -11,5 +11,11 @@
 - **Seniority:** (não informado)
 - **Specialty:** (não informado)
 
-<!-- Mapa PARCIAL: 1 de 19 colaboradores mapeado (palpite confirmado na triagem R01).
+### @everaldomatias
+- **Name:** Everaldo Matias
+- **Role in the flow:** Product + Engineering + Delivery (para a onda R04)
+- **Seniority:** (não informado)
+- **Specialty:** WordPress e fluxo de eventos
+
+<!-- Mapa PARCIAL: 2 de 19 colaboradores mapeados (palpites confirmados nas triagens R01 e R04).
      Os demais entram por correção: "X é Engineering" e o mapa é atualizado. -->
