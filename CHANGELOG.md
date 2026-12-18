@@ -16,6 +16,19 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ## [Releases]
 
+## [v1.17.9] - 2026-12-18
+
+### Fixed
+
+- Resolução da conta na inscrição em eventos por CNPJ: a consulta passa a usar `fut_st_cnpjsemmascara` **ou** `fut_st_cnpj` (mascarado e em dígitos) — contas cadastradas direto no CRM, sem qualificação de lead, podem ter só o campo mascarado; antes o site não resolvia a conta, criava um lead e a regra de duplicidade do CRM barrava a inscrição inteira ("Já existe uma conta com o mesmo CNPJ no Dynamics CRM"); mesmo fallback em `get_registration_account()` (caminho do checkout), que além disso comparava o CNPJ mascarado do formulário com o campo sem máscara e nunca casava — o preço do checkout era recalculado sem a conta (sem cortesia/desconto de associada)
+- Meta `cnpj` das organizações importadas: o importer cai para `fut_st_cnpj` sem formatação quando `fut_st_cnpjsemmascara` está vazio (a meta nascia vazia e a resolução local por CNPJ nunca encontrava a organização); `update_account` passa a enviar `fut_st_cnpj` mascarado em vez dos dígitos da meta, sem sobrescrever o campo no CRM
+- `get_registration_lead_local()` (Case 2): `post_type` explícito e comparação do CNPJ nos dois formatos (mesmo ajuste já feito em `get_registration_account_local()`)
+- Inscrição em eventos: a mensagem técnica de falha do lote do CRM (e exceções) deixa de ir crua para a tela — fica em `ethos_crm:log` (nível `error`) e o usuário vê sempre "A inscrição falhou." (NF-041); mensagem renderizada com `esc_html()`
+
+### Added
+
+- `wp ethos-crm repair-cnpj [--dry-run]`: repara a meta `cnpj` de organizações importadas antes do fallback (lê o espelho `_ethos_crm:fut_st_cnpj`, sem roundtrip ao CRM); `dev-scripts/diag-cnpj-conta.php` com modos `check` / `resync` / `inscricao` para diagnosticar e validar a resolução de conta por CNPJ no sandbox
+
 ## [v1.17.8] - 2026-12-14
 
 ### Changed

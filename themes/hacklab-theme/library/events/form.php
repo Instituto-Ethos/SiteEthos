@@ -974,7 +974,8 @@ function wrap_event_registration_form (string $form_html, array $form) {
     $awaiting_payment = false;
 
     if (!empty($hl_event_registration)) {
-        $message = sprintf($message_template, $hl_event_registration['status'], $hl_event_registration['message']);
+        // Mensagens do fluxo são texto puro (strings i18n e erros do plugin de pagamentos) - saída sempre escapada.
+        $message = sprintf( $message_template, $hl_event_registration['status'], esc_html( $hl_event_registration['message'] ) );
         $awaiting_payment = $hl_event_registration['form'] === 'checkout';
 
         if ($hl_event_registration['form'] === 'registered') {

@@ -6,6 +6,22 @@ function get_meta( $meta, $key, $fallback = '' ) {
     return $meta[ $key ][0] ?? $fallback;
 }
 
+/**
+ * fut_st_cnpj é o campo mascarado do CRM. A meta `cnpj` guarda o valor sem
+ * formatação (padrão do fut_st_cnpjsemmascara) - sem formatar, o
+ * update_account sobrescreveria o CNPJ mascarado da conta por dígitos e
+ * quebraria a busca e a regra de duplicidade do CRM, que comparam
+ * fut_st_cnpj mascarado. format_cnpj() devolve mensagem de erro para CNPJ
+ * não numérico (formato alfanumérico novo) - nesse caso envia como está.
+ */
+function format_account_cnpj ( string $cnpj ): string {
+    if ( '' === $cnpj || ! ctype_digit( $cnpj ) || 14 !== strlen( $cnpj ) ) {
+        return $cnpj;
+    }
+
+    return \hacklabr\format_cnpj( $cnpj );
+}
+
 function map_account_attributes( int $post_id ) {
     $systemuser = get_option( 'systemuser' );
 
@@ -23,7 +39,7 @@ function map_account_attributes( int $post_id ) {
         'entityimage_url'           => get_the_post_thumbnail_url( $post_id ),
         'fut_address1_logradouro'   => get_meta( $post_meta, 'end_logradouro' ),
         'fut_address1_nro'          => get_meta( $post_meta, 'end_numero' ),
-        'fut_st_cnpj'               => get_meta( $post_meta, 'cnpj' ),
+        'fut_st_cnpj'               => format_account_cnpj( (string) get_meta( $post_meta, 'cnpj' ) ),
         'fut_st_complementoorigem'  => get_meta( $post_meta, 'segmento' ),
         'fut_st_inscricaoestadual'  => get_meta( $post_meta, 'inscricao_estadual' ),
         'fut_st_inscricaomunicipal' => get_meta( $post_meta, 'inscricao_municipal' ),

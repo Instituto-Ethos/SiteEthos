@@ -604,10 +604,21 @@ function create_registration (int $post_id, array $params) {
 
     $cnpj_digits = (string) preg_replace('/\D/', '', trim($params['cnpj'] ?? ''));
 
-    if (empty($account_id) && '' !== $cnpj_digits) {
-        $q_account = $query_batch->add_query('account', [
-            ['field' => 'fut_st_cnpjsemmascara', 'value' => $cnpj_digits],
-        ], ['select' => ['accountid']]);
+    /*
+     * Conta por CNPJ: o campo canônico é fut_st_cnpjsemmascara, mas contas
+     * cadastradas direto no CRM (sem qualificação de lead) podem ter só o
+     * fut_st_cnpj mascarado - mesma disjunção da consulta de lead abaixo.
+     * Sem ela o site não resolve a conta, cria um lead e a regra de
+     * duplicidade do CRM barra a inscrição inteira.
+     */
+    if ( empty( $account_id ) && '' !== $cnpj_digits ) {
+        $q_account = $query_batch->add_query( 'account', [
+            'or' => [
+                ['field' => 'fut_st_cnpjsemmascara', 'value' => $cnpj_digits],
+                ['field' => 'fut_st_cnpj', 'value' => $cnpj_digits],
+                ['field' => 'fut_st_cnpj', 'value' => format_cnpj( $cnpj_digits )]
+            ],
+        ], ['select' => ['accountid']] );
     }
 
     if (empty($account_id) && empty($lead_id) && '' !== $cnpj_digits) {
@@ -1157,21 +1168,28 @@ function create_registration (int $post_id, array $params) {
             ];
         }
 
-        $error_message = __('Registration failed.', 'hacklabr');
-        if (!empty($participant_result['message'])) {
-            $error_message = $participant_result['message'];
-        }
+        /*
+         * A mensagem do lote é texto técnico/operacional do CRM (ex.: regra
+         * de duplicidade "já existe uma conta com o mesmo CNPJ", URLs da
+         * API) - nunca vai cru para a tela: fica no log e o usuário recebe
+         * a orientação genérica (NF-041).
+         */
+        $technical_message = (string) ( $participant_result['message'] ?? '' );
+
+        do_action( 'ethos_crm:log', "Event registration batch failed (post {$post_id}): {$technical_message}", 'error' );
 
         return [
             'status'  => 'error',
             'form'    => 'preserve',
-            'message' => $error_message,
+            'message' => __( 'Registration failed.', 'hacklabr' ),
         ];
     } catch (\Exception $e) {
+        do_action( 'ethos_crm:log', "Event registration failed (post {$post_id}): " . $e->getMessage(), 'error' );
+
         return [
             'status'  => 'error',
             'form'    => 'preserve',
-            'message' => $e->getMessage(),
+            'message' => __( 'Registration failed.', 'hacklabr' )
         ];
     }
 }
@@ -1556,19 +1574,40 @@ function get_registration_account (array $params): string|null {
         return $account_id;
     }
 
-    if (empty($params['cnpj'])) {
+    /*
+     * O formulário envia o CNPJ mascarado. A consulta é por dígitos no campo
+     * sem máscara (comparar o valor mascarado com fut_st_cnpjsemmascara não
+     * casa nunca) e, em cascata — QueryByAttribute só faz AND — pelos campos
+     * que contas cadastradas direto no CRM podem ter: fut_st_cnpj mascarado
+     * ou em dígitos. Mesma disjunção do batch de create_registration.
+     */
+    $cnpj_digits = (string) preg_replace('/\D/', '', (string) ($params['cnpj'] ?? ''));
+
+    if ( '' === $cnpj_digits ) {
         return null;
     }
 
-    // Case 3. Retrieve UUID directly from CRM accounts
-    $accounts = get_crm_entities('account', [
-        'filters' => [
-            'fut_st_cnpjsemmascara' => $params['cnpj'],
-        ],
-    ]);
-    if (!empty($accounts->Entities)) {
-        cache_crm_entity($accounts->Entities[0]);
-        return $accounts->Entities[0]->Id;
+    $attempts = [
+        [ 'fut_st_cnpjsemmascara', $cnpj_digits ],
+    ];
+
+    if ( 14 === strlen( $cnpj_digits ) ) {
+        $attempts[] = [ 'fut_st_cnpj', format_cnpj( $cnpj_digits ) ];
+    }
+
+    $attempts[] = [ 'fut_st_cnpj', $cnpj_digits ];
+
+    foreach ( $attempts as [$field, $value] ) {
+        // Case 3. Retrieve UUID directly from CRM accounts
+        $accounts = get_crm_entities( 'account', [
+            'filters' => [ $field => $value ],
+            'per_page' => 1,
+        ] );
+
+        if ( ! empty( $accounts->Entities ) ) {
+            cache_crm_entity( $accounts->Entities[0] );
+            return $accounts->Entities[0]->Id;
+        }
     }
 
     // Case 4. If account does not exist, return null
@@ -1635,11 +1674,30 @@ function get_registration_lead_local (array $params): string|null {
 
     if (!empty($params['cnpj'])) {
         // Case 2. Retrieve UUID from other WordPress organizations
-        $posts = get_posts([
+        /*
+         * Mesma comparação de get_registration_account_local: post_type
+         * explícito (get_posts sem post_type só consulta 'post') e os dois
+         * formatos - o formulário envia o CNPJ mascarado, a meta guarda sem
+         * máscara.
+         */
+        $cnpj_digits = preg_replace( '/\D/', '', (string) $params['cnpj'] );
+
+        $posts = get_posts( [
+            'post_type' => 'organizacao',
             'meta_query' => [
-                [ 'key' => 'cnpj', 'value' => $params['cnpj'] ],
+                ['key' => 'cnpj', 'value' => $cnpj_digits],
             ],
-        ]);
+        ] );
+
+        if ( empty( $posts ) && function_exists( 'hacklabr\format_cnpj' ) ) {
+            $posts = get_posts( [
+                'post_type' => 'organizacao',
+                'meta_query' => [
+                    ['key' => 'cnpj', 'value' => \hacklabr\format_cnpj( $cnpj_digits )],
+                ],
+            ] );
+        }
+
         if (!empty($posts) && ($lead_id = get_post_meta($posts[0]->ID, '_ethos_crm_lead_id', true))) {
             return $lead_id;
         }

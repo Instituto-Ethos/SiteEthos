@@ -80,7 +80,7 @@ Contas ou contatos que deixam de atender a essas condições são tratados como
 | Existe no WP, é ativa e **nada mudou** no CRM | **Nada** (pula) |
 | Existe no WP mas não é mais ativa | **Remover**: a organização, o grupo de associação e os usuários vinculados são excluídos definitivamente |
 | Não existe no WP e não é ativa | Nada |
-| Sem CNPJ cadastrado no CRM | Pula com aviso no log — a conta conta como ativa, portanto **nunca é removida** pela limpeza |
+| Sem CNPJ cadastrado no CRM | Pula com aviso no log — a conta conta como ativa, portanto **nunca é removida** pela limpeza. O CNPJ vem de `fut_st_cnpjsemmascara`; se vazio, de `fut_st_cnpj` sem a máscara (contas cadastradas direto no CRM, sem qualificação de lead, podem ter só o campo mascarado). Posts importados antes desse fallback ficaram com a meta `cnpj` vazia: `wp ethos-crm repair-cnpj --dry-run` lista e `wp ethos-crm repair-cnpj` repara, sem roundtrip ao CRM |
 
 ## Regras — Contatos (usuários)
 

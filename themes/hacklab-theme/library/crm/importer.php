@@ -130,6 +130,33 @@ function is_active_contact( Entity $contact, Entity|null $account = null ) {
     return is_active_account( $account );
 }
 
+/**
+ * CNPJ sem formatação - dígitos e letras (o formato alfanumérico novo tem
+ * letras A-Z nas posições iniciais). Remove apenas máscara e espaços.
+ */
+function unmask_cnpj ( string $cnpj ): string {
+    return strtoupper( preg_replace( '/[^A-Za-z0-9]/', '', $cnpj ) );
+}
+
+/**
+ * CNPJ sem máscara da conta para a meta `cnpj` do post.
+ *
+ * O campo canônico é fut_st_cnpjsemmascara, mas contas cadastradas direto
+ * no CRM (sem qualificação de lead) podem ter só o fut_st_cnpj mascarado -
+ * sem o fallback a meta nasce vazia e a resolução de conta/lead por CNPJ no
+ * WP nunca encontra a organização. O CLI `ethos-crm repair-cnpj` aplica o
+ * mesmo cálculo às organizações já importadas.
+ */
+function get_account_cnpj ( array $attributes ): string {
+    $cnpj = unmask_cnpj( (string) ( $attributes['fut_st_cnpjsemmascara'] ?? '' ) );
+
+    if ( '' !== $cnpj ) {
+        return $cnpj;
+    }
+
+    return unmask_cnpj( (string) ( $attributes['fut_st_cnpj'] ?? '' ) );
+}
+
 function parse_account_into_post_meta( Entity $account ) {
     $account_id = $account->Id;
     $attributes = $account->Attributes;
@@ -171,7 +198,7 @@ function parse_account_into_post_meta( Entity $account ) {
         '_ethos_crm_account_id' => $account_id,
         '_ethos_crm_lead_id' => $lead_id,
 
-        'cnpj' => trim( $attributes['fut_st_cnpjsemmascara'] ?? '' ),
+        'cnpj' => get_account_cnpj( $attributes ),
         'razao_social' => trim( $attributes['fut_st_razaosocial'] ?? '' ),
         'nome_fantasia' => trim( $attributes['name'] ?? '' ),
         'segmento' => trim( $attributes['fut_lk_setor']?->Name ?? '' ),
