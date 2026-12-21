@@ -16,6 +16,13 @@ O formato é baseado em [Keep a Changelog](https://keepachangelog.com/pt-BR/1.0.
 
 ## [Releases]
 
+## [v1.17.11] - 2026-12-21
+
+### Fixed
+
+- Cobertura por crédito na inscrição em eventos passa a exigir parceria vigente por `dataInicio` e `dataFim`: início futuro não gera contexto de cobertura nem inscrição `CREDITO`; o gate apresenta mensagem específica de vigência ainda não iniciada, enquanto parcerias vencidas mantém a mensagem anterior. Visitantes sem identificação continuam fail-open na renderização e parcerias vigentes preservam o payload anterior
+- O gate reutiliza `parceria_parse_data()` do **Ethos Dynamics 365 Integration 0.16.1**, com guarda de compatibilidade para versões anteriores, evitando divergência entre vigência e mensagem; datas ausentes ou inválidas preservam o comportamento legado. Documentação e testes da vigência atualizados
+
 ## [v1.17.9] - 2026-12-18
 
 ### Fixed

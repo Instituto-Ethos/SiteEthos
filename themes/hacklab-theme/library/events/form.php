@@ -430,8 +430,8 @@ function build_association_context_from_saldo ( $saldo, ?int $user_id, ?int $org
  * Retorna não-null quando a usuária logada pertence a uma organização com CNPJ e parceria no CRM: ['user_id', 'organization_id', 'cnpj',
  * 'saldo', 'parceria_id', 'vigente', 'tem_saldos']. Visitante, usuária sem organização/CNPJ, sem parceria (membro legado) ou API fora do ar → null (fail-open — a inscrição segue como público geral).
  *
- * A vigência é avaliada pela PARCERIA (dataFim), sem exigir saldos: uma parceria vencida responde mesmo que a API devolva os saldos zerados ou
- * vazios (o saldo zera ao fim da vigência — não pode ser pré-requisito para detectar o encerramento).
+ * Partnership validity uses dataInicio + dataFim without requiring balances: a future or expired partnership is resolved even when the API
+ * returns zero or empty balances (balance may reach zero at the end of validity and cannot be a prerequisite for detecting it).
  *
  * $fresh=true consulta com bypass do transient (~60s): usado no submit do formulário; a renderização proativa usa o cache normal.
  * Resolve uma vez por request (cache estático por usuário + modo).
@@ -607,7 +607,7 @@ function resolve_event_credit_association ( array $params ): array {
  * Resolve the credit context for registration in a paid event.
  *
  * A non-null context requires a paid event, a project that consumes credits
- * with a tier, and an association with balance data. The association comes
+ * with a tier, and an active association with balance data. The association comes
  * from the logged user first and, when absent, from the submitted form.
  * Missing model data still returns null and preserves the existing flow.
  *
@@ -643,7 +643,7 @@ function get_event_balance_context ( int $post_id, array $params = [] ): ?array 
             $resolution = resolve_event_credit_association( $params );
             $association = $resolution['association'];
 
-            if ( null !== $association && $association['tem_saldos'] ) {
+            if ( null !== $association && $association['vigente'] && $association['tem_saldos'] ) {
                 $context = [
                     'user_id'         => $association['user_id'],
                     'organization_id' => $association['organization_id'],
@@ -858,6 +858,15 @@ function check_event_membership_availability ( int $post_id, bool $fresh = false
 
     if ( null === $association ) {
         return null;
+    }
+
+    $start = $association['saldo']->parceria->dataInicio ?? null;
+    $start_date = ! empty( $start ) && function_exists( 'hacklabr\parceria_parse_data' )
+        ? \hacklabr\parceria_parse_data( $start )
+        : null;
+
+    if ( null !== $start_date && time() < $start_date->getTimestamp() ) {
+        return __( 'A vigência da sua associação ainda não começou. Entre em contato com o Ethos para mais informações.', 'hacklabr' );
     }
 
     if ( ! $association['vigente'] ) {
