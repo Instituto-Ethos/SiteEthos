@@ -172,15 +172,15 @@ msgstr ""
 msgid "Ethos Migration Chunk"
 msgstr ""
 
-#: library/events/crm.php:79
 #: library/events/crm.php:96
 #: library/events/crm.php:108
+#: library/events/crm.php:131 library/events/crm.php:148
 msgid "Registrations are closed."
 msgstr ""
 
-#: library/events/crm.php:414
-#: library/events/crm.php:868
-msgid "Registration failed."
+#: library/events/crm.php:616
+#: library/events/crm.php:1229 library/events/crm.php:1237
+msgid "Registration failed. Please contact us."
 msgstr ""
 
 #: library/events/crm.php:631
@@ -205,7 +205,7 @@ msgstr ""
 msgid "You are registered to this event, but payment is pending."
 msgstr ""
 
-#: library/events/crm.php:856
+#: library/events/crm.php:595
 msgid "You are successfully registered to this event!"
 msgstr ""
 
@@ -2195,4 +2195,19 @@ msgstr ""
 #: theme.json
 msgctxt "Font family name"
 msgid "Title"
+msgstr ""
+
+#: library/events/crm.php:101
+msgid "This event does not allow registration through the website. Please contact us."
+msgstr ""
+
+#: library/events/crm.php:105
+#: library/events/crm.php:160
+msgid "All spots for this event have been filled."
+msgstr ""
+
+#. translators: %s: membership plan tier.
+#: library/events/crm.php:592
+#, php-format
+msgid "You are successfully registered to this event! 1 credit from Tier %s of your membership plan has been used."
 msgstr ""

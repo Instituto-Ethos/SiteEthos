@@ -88,34 +88,64 @@ function get_event_registration_count (string $project_id, int $total_slots): in
     return $count;
 }
 
+function get_event_unavailability_message ( int $post_id ): string {
+    $crm_status = get_post_meta( $post_id, '_ethos_crm:statuscode', true );
+    $event_status = get_post_meta( $post_id, '_ethos:event_status', true );
+
+    if ( $crm_status !== '1' || $event_status === 'PAST' ) {
+        return __( 'Registrations are closed.', 'hacklabr' );
+    }
+
+    $allow_web = get_post_meta( $post_id, '_ethos_crm:fut_bt_permiteweb', true );
+    if ( $allow_web !== '' && ! in_array( $allow_web, ['1', 'true', 'True'], true ) ) {
+        return __( 'This event does not allow registration through the website. Please contact us.', 'hacklabr' );
+    }
+
+    if ( $event_status === 'FULL' ) {
+        return __( 'All spots for this event have been filled.', 'hacklabr' );
+    }
+
+    return __( 'Registrations are closed.', 'hacklabr' );
+}
+
 /**
  * Pure availability evaluation over a known filled-slot count
  * (registrations window, dates, capacity) — used both by the render path
  * and by create_registration with its prefetched count.
  */
 function evaluate_event_availability (int $post_id, int $filled_slots): array {
-    if (!registrations_are_open($post_id)) {
+    $current_date = date( 'c' );
+
+    $registration_end = get_post_meta( $post_id, '_ethos_crm:fut_dt_data_encerramento_inscricoes', true );
+    if ( empty( $registration_end ) ) {
+        $registration_end = get_post_meta( $post_id, '_ethos_crm:fut_dt_dataehoratermino', true );
+    }
+
+    $registration_expired = $current_date > $registration_end;
+
+    if ( ! registrations_are_open( $post_id ) ) {
+        if ( $registration_expired ) {
+            return [
+                'status'  => 'error',
+                'form'    => 'hide',
+                'message' => __( 'Registrations are closed.', 'hacklabr' )
+            ];
+        }
+
         return [
             'status'  => 'error',
             'form'    => 'hide',
-            'message' => __('Registrations are closed.', 'hacklabr'),
+            'message' => get_event_unavailability_message( $post_id )
         ];
     }
 
-    $current_date = date('c');
-
-    $registration_end = get_post_meta($post_id, '_ethos_crm:fut_dt_data_encerramento_inscricoes', true);
-    if (empty($registration_end)) {
-        $registration_end = get_post_meta($post_id, '_ethos_crm:fut_dt_dataehoratermino', true);
-    }
-
-    if ($current_date > $registration_end) {
-        update_post_meta($post_id, '_ethos:event_status', 'PAST');
+    if ( $registration_expired ) {
+        update_post_meta( $post_id, '_ethos:event_status', 'PAST' );
 
         return [
             'status'  => 'error',
             'form'    => 'hide',
-            'message' => __('Registrations are closed.', 'hacklabr'),
+            'message' => __( 'Registrations are closed.', 'hacklabr' )
         ];
     }
 
@@ -127,7 +157,7 @@ function evaluate_event_availability (int $post_id, int $filled_slots): array {
         return [
             'status'  => 'error',
             'form'    => 'hide',
-            'message' => __('Registrations are closed.', 'hacklabr'),
+            'message' => __( 'All spots for this event have been filled.', 'hacklabr' ),
         ];
     }
 
@@ -550,6 +580,21 @@ function format_event_credit_registration_log (
     );
 }
 
+function get_event_registration_success_message ( bool $paid_event, bool $covered_by_credits, array $attributes, ?array $balance_context ): string {
+    $tier = (string) ( $balance_context['faixa'] ?? '' );
+    $is_credit_success = $paid_event
+        && $covered_by_credits
+        && 'CREDITO' === ( $attributes['fut_txt_tipodedesconto'] ?? '' )
+        && '' !== $tier;
+
+    if ( $is_credit_success ) {
+        /* translators: %s: membership plan tier. */
+        return sprintf( __( 'You are successfully registered to this event! 1 credit from Tier %s of your membership plan has been used.', 'hacklabr' ), $tier );
+    }
+
+    return __( 'You are successfully registered to this event!', 'hacklabr' );
+}
+
 /**
  * --------------------------------------------------------------------------
  * Fluxo de inscrição
@@ -568,7 +613,7 @@ function create_registration (int $post_id, array $params) {
         return [
             'status'  => 'error',
             'form'    => 'preserve',
-            'message' => __('Registration failed.', 'hacklabr'),
+            'message' => __('Registration failed. Please contact us.', 'hacklabr'),
         ];
     }
 
@@ -1143,7 +1188,7 @@ function create_registration (int $post_id, array $params) {
                 $form = 'checkout';
                 $message = __('You are registered to this event, but payment is pending.', 'hacklabr');
             } else {
-                $message = __('You are successfully registered to this event!', 'hacklabr');
+                $message = get_event_registration_success_message( $paid_event, $covered_by_credits, $attibutes, $balance_context );
             }
 
             $details = [
@@ -1181,7 +1226,7 @@ function create_registration (int $post_id, array $params) {
         return [
             'status'  => 'error',
             'form'    => 'preserve',
-            'message' => __( 'Registration failed.', 'hacklabr' ),
+            'message' => __( 'Registration failed. Please contact us.', 'hacklabr' ),
         ];
     } catch (\Exception $e) {
         do_action( 'ethos_crm:log', "Event registration failed (post {$post_id}): " . $e->getMessage(), 'error' );
@@ -1189,7 +1234,7 @@ function create_registration (int $post_id, array $params) {
         return [
             'status'  => 'error',
             'form'    => 'preserve',
-            'message' => __( 'Registration failed.', 'hacklabr' )
+            'message' => __( 'Registration failed. Please contact us.', 'hacklabr' )
         ];
     }
 }
