@@ -1,0 +1,196 @@
+// Page: Termo de Associação (/termo-de-associacao/)
+// Scoped by the body class .page-termo-de-associacao (slug body class from
+// library/utils.php) — no effect on other pages.
+//
+// Visual language follows the Novo Plano de Associação page
+// (_page-novo-plano.scss): bold section titles carrying the brand bar,
+// tables on the white table skin, underlined in-text links.
+//
+// Heading levels mirror the document numbering so the CSS can tell the
+// levels apart: h4 = "1.", h5 = "1.1.", h6 = "1.1.1.".
+
+.page-termo-de-associacao {
+    .post-content {
+
+        // ------------------------------------------------------------
+        // 1. Section titles — the global typography gives h4–h6 the
+        //    regular weight and text-wrap: balance on every heading.
+        //    balance splits a title into two even lines even when the
+        //    first one would fit the column (looks like a premature line
+        //    break). Every title here is bold, wraps normally and takes
+        //    the brand color. Top-level sections get the brand bar.
+        // ------------------------------------------------------------
+        > h3.wp-block-heading {
+            text-wrap: initial;
+        }
+
+        > h4.wp-block-heading {
+            color: $color--primary-dark;
+            font-family: $font-family--heading;
+            font-size: $font-size--x-large;
+            font-weight: $font-weight--bold;
+            line-height: $line-height--normal;
+            margin: $margin--large 0 0;
+            text-wrap: initial;
+
+            &::after {
+                content: '';
+                display: block;
+                width: 3rem;
+                height: 4px;
+                border-radius: 2px;
+                background-color: $color--primary-pure;
+                margin-top: $gap--small;
+            }
+
+            @include mobile {
+                font-size: $font-size-mobile--large;
+                margin-top: calc($margin--large * 1.25);
+            }
+        }
+
+        > h5.wp-block-heading {
+            color: $color--primary-dark;
+            font-family: $font-family--heading;
+            font-size: $font-size--large;
+            font-weight: $font-weight--bold;
+            line-height: $line-height--normal;
+            margin: calc($margin--medium * 1.5) 0 0;
+            text-wrap: initial;
+
+            @include mobile {
+                font-size: $font-size-mobile--medium;
+            }
+        }
+
+        > h6.wp-block-heading {
+            color: $color--primary-dark;
+            font-family: $font-family--heading;
+            font-size: $font-size--medium;
+            font-weight: $font-weight--bold;
+            line-height: $line-height--normal;
+            margin: $margin--medium 0 0;
+            text-wrap: initial;
+        }
+
+        // ------------------------------------------------------------
+        // 2. Lists — brand-colored bullets, matching the ordered lists
+        //    (.post-content only colors ol > li::marker)
+        // ------------------------------------------------------------
+        > ul > li::marker {
+            color: $color--primary-dark;
+        }
+
+        // ------------------------------------------------------------
+        // 3. Tables — the block markup carries border-width:1px inline;
+        //    WordPress applies border-style: solid to the table and its
+        //    cells and the color falls back to the text color — a black
+        //    frame with black header separators. Setting the color on
+        //    <table> is enough: the cells take it (same fix as the Novo
+        //    Plano page). Header alignment follows the body cells (the
+        //    theme override forces right). Fixed layouts keep the columns
+        //    predictable:
+        //    - faixas:  narrow "Faixa" column, wider text columns
+        //    - créditos: wide label column, three even category columns
+        //    - valores: label + three price columns + "Institucional"
+        //      (negotiated, longer text) column
+        // ------------------------------------------------------------
+        .wp-block-table {
+            margin-top: $margin--large;
+
+            table {
+                border-color: $color--high-pure;
+            }
+
+            thead th {
+                text-align: center;
+
+                &:first-child {
+                    text-align: left;
+                }
+            }
+
+            @include mobile {
+                margin-top: calc($margin--medium * 1.5);
+                overflow-x: auto;
+                -webkit-overflow-scrolling: touch;
+
+                table {
+                    min-width: 48rem;
+                }
+            }
+        }
+
+        .termo-table-faixas table {
+            table-layout: fixed;
+
+            th,
+            td {
+                &:nth-child(1) { width: 18%; }
+                &:nth-child(2) { width: 30%; }
+                &:nth-child(3) { width: 22%; }
+                &:nth-child(4) { width: 30%; }
+            }
+        }
+
+        .termo-table-creditos table {
+            table-layout: fixed;
+
+            th,
+            td {
+                &:nth-child(1) { width: 40%; }
+
+                &:nth-child(2),
+                &:nth-child(3),
+                &:nth-child(4) { width: 20%; }
+            }
+        }
+
+        .termo-table-valores table {
+            table-layout: fixed;
+
+            th,
+            td {
+                &:nth-child(1) { width: 24%; }
+
+                &:nth-child(2),
+                &:nth-child(3),
+                &:nth-child(4) { width: 17%; }
+
+                &:nth-child(5) { width: 25%; }
+            }
+        }
+
+        // ------------------------------------------------------------
+        // 4. Table footnotes — the gray boxes right below the tables
+        //    (background set inline by the block) get padding and radius
+        //    so the text doesn't touch the edges, and hug their table.
+        // ------------------------------------------------------------
+        > p.has-background.has-small-font-size {
+            border-radius: $border-radius--small;
+            margin-top: $gap--small;
+            padding: $padding--small $padding--medium;
+        }
+
+        // ------------------------------------------------------------
+        // 5. In-text links — the theme's global `a` removes the underline
+        //    and inherits the text color, making "clique aqui" (Código de
+        //    Conduta), CEIS and Lista do Trabalho Análogo ao Escravo
+        //    indistinguishable from plain text. Underline them like on the
+        //    Novo Plano page. Buttons are not affected (they live outside
+        //    p/li).
+        // ------------------------------------------------------------
+        p a,
+        li a {
+            color: $color--primary-dark;
+            text-decoration: underline;
+            text-decoration-thickness: 1px;
+            text-underline-offset: 3px;
+
+            &:active,
+            &:hover {
+                color: $color--primary-pure;
+            }
+        }
+    }
+}
